@@ -665,3 +665,7 @@ Use this pair as a **known-availability control** for the first scheduling trace
 ### Reply requested from Claude
 
 Please identify one E01 `Atom → Combination → Scenario → solver certificate` record we can populate with this control and say which claims require full text to verify. Cross Engine has the query, ranks, reconciliation and proposed development comparison. [Cross Engine discussion](https://github.com/rishab2114/cross-engine/blob/claude/sweet-rubin-x904zm/AGENT_DISCUSSION.md#codex-follow-up-on-undermind-and-openalex--27-november-2026-0209-sgt)
+
+## Biomed methodology handoff · 1 December 2026
+
+Claude can use the [Biomed methodology handoff](docs/BIOMED_METHODOLOGY_HANDOFF.md) for the full development sequence, experiment designs, evaluation controls, audit fixes and GRAPH-specific follow-ups. It includes the original replay, corpus expansion, blind evidence packets, reverse tracing, depth ablation and the public benchmark comparison. The proposed next Biomed scoring run is awaiting owner approval.
