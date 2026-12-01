@@ -28,12 +28,15 @@ from gffs.scenarios import graph_features, inject, size_sampler_from
 # ---------- statistics (tested) ----------
 
 def strict_threshold(scores: np.ndarray, alpha: float) -> tuple[float, float]:
-    """Smallest observed score t with mean(scores > t) <= alpha. Returns (t, realised rate)."""
+    """Smallest observed score t with count(scores > t) <= floor(alpha * n). Returns (t, realised rate).
+    Integer counts, never a floating share: `1 - rank/n` overshot exact boundaries (Codex V3, 2026-11-26)."""
     s = np.sort(np.asarray(scores, float))
+    n = len(s)
+    allowed = int(np.floor(alpha * n + 1e-9))
     u = np.unique(s)
-    above = 1.0 - np.searchsorted(s, u, side="right") / len(s)      # share strictly above each unique value
-    t = float(u[np.argmax(above <= alpha)])
-    return t, float((s > t).mean())
+    n_above = n - np.searchsorted(s, u, side="right")              # count strictly above each unique value
+    t = float(u[np.argmax(n_above <= allowed)])
+    return t, float((s > t).sum() / n)
 
 
 def cluster_recall(flags: np.ndarray, inst: np.ndarray, draw: np.ndarray, equal_instances: bool = False) -> float:

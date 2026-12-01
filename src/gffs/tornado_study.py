@@ -25,20 +25,37 @@ class ApprovalRequired(RuntimeError):
     pass
 
 
+class MissingInput(RuntimeError):
+    """An expected input is absent or inconsistent; nothing is scored (Codex V5)."""
+
+
+def _write_json(path: Path, obj) -> None:
+    """Atomic write: a receipt either exists complete or not at all."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".part"); tmp.write_text(json.dumps(obj, indent=1, default=str)); tmp.rename(path)
+
+
 def require_approval(last_day: date, approval_file: Path = APPROVAL) -> None:
     if last_day >= CUTOFF and not approval_file.exists():
         raise ApprovalRequired(f"reading data dated {last_day} needs the owner's approval ({approval_file} missing)")
 
 
 def load_history(start: date, end: date) -> list[dict]:
-    """History day records with start <= day < end."""
+    """History day records with start <= day < end. Every day must exist and carry its own date (Codex V5)."""
     require_approval(end - timedelta(days=1))
-    out, d = [], start
+    out, missing, misdated, d = [], [], [], start
     while d < end:
         p = STUDY / "history" / f"{d}.json"
-        if p.exists():
-            out.append(json.loads(p.read_text()))
+        if not p.exists():
+            missing.append(str(d))
+        else:
+            rec = json.loads(p.read_text())
+            if rec.get("day") != d.isoformat():
+                misdated.append(str(d))
+            out.append(rec)
         d += timedelta(days=1)
+    if missing or misdated:
+        raise MissingInput(f"history [{start}, {end}): {len(missing)} missing {missing[:3]}, {len(misdated)} misdated {misdated[:3]}")
     return out
 
 
@@ -128,6 +145,60 @@ def smallest_keys(addresses, keys: np.ndarray, k: int) -> list:
     return [addresses[i] for i in idx]
 
 
+POWER_FLOOR = 100
+
+
+def power_decision(n8: int, n26: int | None = None, floor: int = POWER_FLOOR) -> dict:
+    """Design s7 / A2: decided from counts only, before any score."""
+    if n8 >= floor:
+        return {"outcome": "scored", "horizon_weeks": 8, "positives_8w": n8}
+    if n26 is None:
+        return {"outcome": "needs_26w", "positives_8w": n8}
+    if n26 >= floor:
+        return {"outcome": "scored", "horizon_weeks": 26, "positives_8w": n8, "positives_26w": n26,
+                "estimand": "26-week horizon: a different estimand from the 8-week primary"}
+    return {"outcome": "underpowered", "positives_8w": n8, "positives_26w": n26}
+
+
+def cutoff_rng(c: date, seed: int = 0) -> np.random.Generator:
+    """One reproducible, independent bootstrap stream per evaluated cutoff (Codex V2: D needs independent draws)."""
+    return np.random.default_rng(np.random.SeedSequence([seed, c.toordinal()]))
+
+
+def draw_instance_positions(scen_of_instance: np.ndarray, rng) -> np.ndarray:
+    """Resample whole instances WITHIN each scenario (A1 item 2), keeping each scenario's instance count fixed."""
+    out = []
+    for sc in np.unique(scen_of_instance):
+        pos = np.flatnonzero(scen_of_instance == sc)
+        out.append(pos[rng.integers(0, len(pos), len(pos))])
+    return np.concatenate(out)
+
+
+def aggregate(cutoffs: list[str], files: dict) -> dict:
+    """Per-cutoff outcomes -> one receipt. 'complete' only when every cutoff has an explicit outcome; the primary
+    shift contrast D only when all three are scored on the comparable 8-week horizon (Codex V6)."""
+    res, status = {}, "complete"
+    for c in cutoffs:
+        f = files.get(c)
+        if f is None or not Path(f).exists():
+            res[c] = {"outcome": "missing"}; status = "incomplete"; continue
+        r = json.loads(Path(f).read_text()).get(c, {"outcome": "malformed"})
+        res[c] = r
+        if r.get("outcome") not in ("scored", "underpowered", "below_floor"):
+            status = "incomplete"
+    comparable = all(res[c].get("outcome") == "scored" and res[c].get("horizon_weeks") == 8 for c in cutoffs)
+    if comparable:
+        ev_, p1, p2 = (res[c] for c in cutoffs)
+        D = shift_contrast(np.array(ev_["syn_minus_s0_block_draws"]), np.array(p1["syn_minus_s0_block_draws"]),
+                           np.array(p2["syn_minus_s0_block_draws"]))
+        D["D"] = ev_["contrasts"]["SYN-S0"]["e4_diff"] - (p1["contrasts"]["SYN-S0"]["e4_diff"] + p2["contrasts"]["SYN-S0"]["e4_diff"]) / 2
+        D["available"] = True
+    else:
+        D = {"available": False, "reason": "needs all three cutoffs scored on the 8-week horizon",
+             "outcomes": {c: (res[c].get("outcome"), res[c].get("horizon_weeks")) for c in cutoffs}}
+    return {"status": status, "cutoffs": res, "shift_contrast_D": D}
+
+
 def block_recall_draws(flags: np.ndarray, weeks: np.ndarray, n_weeks: int, draws: int, rng) -> np.ndarray:
     """Bootstrap recall per detector, resampling whole weeks of real positives (A2 primary)."""
     by_week = [np.flatnonzero(weeks == w) for w in range(n_weeks)]
@@ -144,24 +215,56 @@ import pandas as pd  # noqa: E402
 import pyarrow.parquet as pq  # noqa: E402
 
 from gffs.tornado_features import FEATURES, account_features  # noqa: E402
-from gffs.tornado_study_data import ofac_addresses, reference_month, task_dates  # noqa: E402
+from gffs.tornado_study_data import ofac_addresses, reference_month, task_dates  # noqa: E402,F401
 
 REGISTRY = STUDY / "contracts_registry.parquet"
 TRAIN_UNLABELLED, CAL_SAMPLE, ALERT_RATE, ROUND = 50_000, 200_000, 0.01, 10
 
 
+EOA_EXCEPTIONS = {"0x8589427373d6d84e98730d7795d8f6f8731fda16"}   # listed, no creation record (deviation 2026-11-26)
+
+
 def week_edges(t: date) -> pd.DataFrame:
+    """All transactions of the feature week, including failures and contract creations (null destination)."""
     days = [t - timedelta(days=k) for k in range(7, 0, -1)]
     require_approval(days[-1])
+    missing = [str(d) for d in days if not (STUDY / "edges" / f"{d}.parquet").exists()]
+    if missing:
+        raise MissingInput(f"feature week before {t}: missing {missing}")
     e = pd.concat([pq.read_table(STUDY / "edges" / f"{d}.parquet").to_pandas() for d in days], ignore_index=True)
     e["category"] = e["category"].astype(str)
-    return e[(e["category"] != "failed") & e["dst"].notna()]
+    return e
+
+
+def frame_senders(week: pd.DataFrame) -> set:
+    """Senders of successful transactions, before any graph filtering (contract creators included; design s3, V5)."""
+    return set(week.loc[week["category"] != "failed", "src"].unique())
+
+
+def graph_edges(week: pd.DataFrame) -> pd.DataFrame:
+    """Edges for the account graph: successful transactions with a destination."""
+    return week[(week["category"] != "failed") & week["dst"].notna()]
 
 
 def frame_for(t: date, week: pd.DataFrame) -> set:
     a, _ = reference_month(t)
-    month = set(pq.read_table(STUDY / "frames" / f"{a:%Y-%m}.parquet")["address"].to_pylist())
-    return month | set(week["src"].unique())
+    p = STUDY / "frames" / f"{a:%Y-%m}.parquet"
+    if not p.exists():
+        raise MissingInput(f"reference-month frame {p.name} missing")
+    return set(pq.read_table(p)["address"].to_pylist()) | frame_senders(week)
+
+
+def ofac_created_dates(registry: dict) -> dict:
+    """Creation dates of the listed addresses. Only the documented EOA may lack a record; any other gap is an error."""
+    out = {}
+    for a in ofac_addresses():
+        if registry.get(a):
+            out[a] = registry[a]
+        elif a in EOA_EXCEPTIONS:
+            out[a] = "1970-01-01"
+        else:
+            raise MissingInput(f"listed address {a} has no creation record and is not a documented EOA")
+    return out
 
 
 def load_registry() -> dict:
@@ -174,14 +277,12 @@ def build_task(t: date, ch: dict, registry: dict, with_labels: bool = True, keep
     week = week_edges(t)
     frame = frame_for(t, week)
     prior, rel, senders = participation_compact(ch, t)
-    # Listed addresses with no contract creation record are externally owned accounts (no creation event exists):
-    # treated as infrastructure at every task date (deviation logged 2026-11-26, before any evaluation).
-    ofac_created = {a: registry.get(a) or "1970-01-01" for a in ofac_addresses()}
-    infra = infrastructure(t, ofac_created, rel, senders)
+    infra = infrastructure(t, ofac_created_dates(registry), rel, senders)
     frame_size, prior_excluded = len(frame), len(frame & prior)
     eligible = frame - prior - infra
-    clean = week[~week["src"].isin(infra) & ~week["dst"].isin(infra)]
-    del week
+    g = graph_edges(week)
+    clean = g[~g["src"].isin(infra) & ~g["dst"].isin(infra)]
+    del week, g
     senders = set(clean["src"].unique())
     nodes = pd.unique(pd.concat([clean["src"], clean["dst"]]))
     classes = {n: ("contract" if registry.get(n) and _d(registry[n]) < t else "eoa" if (n in frame or n in senders) else "unknown")
@@ -472,18 +573,24 @@ def synthetic_accounts(task: dict, sets: dict[str, list[tuple]], sampler, per: i
     return out
 
 
-def _arm_recalls(names, S0, syn, idx0=None, inst_draw=None):
+def _prep_syn(syn: dict) -> dict:
+    """Per set: per-instance hits and sizes, and each instance's scenario (2-tuples mean a single scenario)."""
+    out = {}
+    for s_, v in syn.items():
+        F, inst = v[0], v[1]
+        scen = v[2] if len(v) > 2 else np.zeros(len(inst), int)
+        ids, first, inv = np.unique(inst, return_index=True, return_inverse=True)
+        hits = np.zeros((len(ids), F.shape[1])); np.add.at(hits, inv, F)
+        out[s_] = {"hits": hits, "size": np.bincount(inv, minlength=len(ids)).astype(float), "scen": np.asarray(scen)[first]}
+    return out
+
+
+def _arm_recalls(names, S0, pre, idx0=None, draw=None, equal_instances=False):
     rec = {"S0": (S0 if idx0 is None else S0[idx0]).mean(0)}
-    for s, (F, inst) in syn.items():
-        if inst_draw is None:
-            rec[s] = F.mean(0)
-        else:
-            ids, inv = np.unique(inst, return_inverse=True)
-            hits = np.zeros((len(ids), F.shape[1])); np.add.at(hits, inv, F)
-            size = np.bincount(inv, minlength=len(ids)).astype(float)
-            d = inst_draw[s]
-            rec[s] = hits[d].sum(0) / size[d].sum()
-    rec["SYN"] = np.mean([rec[s] for s in ("S1", "S2", "S3") if s in rec], axis=0)
+    for s_, p in pre.items():
+        d = np.arange(len(p["size"])) if draw is None else draw[s_]
+        rec[s_] = (p["hits"][d] / p["size"][d][:, None]).mean(0) if equal_instances else p["hits"][d].sum(0) / p["size"][d].sum()
+    rec["SYN"] = np.mean([rec[k] for k in ("S1", "S2", "S3") if k in rec], axis=0)
     m = rec["S0"].mean()
     rec["B_const"] = np.full(len(names), m); rec["B_shrink"] = 0.5 * rec["S0"] + 0.5 * m; rec["B_zero"] = np.zeros(len(names))
     return rec
@@ -496,36 +603,65 @@ def _rho(a, b):
 
 CONTRASTS = [("SYN", "S0"), ("S1", "S0"), ("S2", "S0"), ("S3", "S0"), ("S1", "S2"), ("SYN", "B_shrink"), ("SYN", "B_const"),
              ("S4", "S0"), ("S4", "S1"), ("S4", "S2")]
+MAX_DISCARD_RATE = 0.20      # sparse-week rule, proposed 2026-12-01 before any evaluation (AGENT_DISCUSSION.md)
 
 
-def evaluate(names, S0, s0_weeks, syn, H, h_weeks, boots: int = 1000, seed: int = 0, h_n_weeks: int = WEEKS) -> dict:
-    """Arms' recalls vs holdout recall across detectors. S0/H: positives x detectors flag matrices with deposit weeks;
-    syn: {set: (flags nodes x detectors, instance id per node)}. Primary interval (A2): weeks resampled for real
-    positives, whole instances for synthetic ones; secondary: positives i.i.d. Same draws for every arm and detector."""
-    rng = np.random.default_rng(seed)
+def evaluate(names, S0, s0_weeks, syn, H, h_weeks, boots: int = 1000, seed=0, h_n_weeks: int = WEEKS,
+             s0_n_weeks: int = WEEKS, equal_instances: bool = False) -> dict:
+    """Arms' recalls vs holdout recall across detectors. S0/H: positives x detectors flags with block index (week);
+    syn: {set: (flags, instance id per node, scenario id per node)}. Primary interval (A2): real positives resampled by
+    block, synthetic instances resampled whole within each scenario; secondary: positives i.i.d. Every arm and detector
+    shares each draw. Sparse-week rule: the block interval is reported as unavailable (never NaN) when fewer than half
+    of the blocks hold a positive, or when more than 20% of block draws had to be redrawn for containing no positive."""
+    rng = seed if isinstance(seed, np.random.Generator) else np.random.default_rng(seed)
+    pre = _prep_syn(syn)
     hold = H.mean(0)
-    rec = _arm_recalls(names, S0, syn)
+    rec = _arm_recalls(names, S0, pre, equal_instances=equal_instances)
     metrics = {a: {"e4": float(np.abs(r - hold).mean()), "signed": float((r - hold).mean()), "rho": _rho(r, hold)}
                for a, r in rec.items()}
     pairs = [(a, b) for a, b in CONTRASTS if a in rec and b in rec]
-    draws = {"block": {p: [] for p in pairs}, "iid": {p: [] for p in pairs}, "D_block": []}
-    wk_h = [np.flatnonzero(h_weeks == w) for w in range(h_n_weeks)]; wk_0 = [np.flatnonzero(s0_weeks == w) for w in range(WEEKS)]
+    wk_h = [np.flatnonzero(h_weeks == w) for w in range(h_n_weeks)]; wk_0 = [np.flatnonzero(s0_weeks == w) for w in range(s0_n_weeks)]
+    occ_h, occ_0 = sum(len(x) > 0 for x in wk_h), sum(len(x) > 0 for x in wk_0)
+    need_h, need_0 = -(-h_n_weeks // 2), -(-s0_n_weeks // 2)
+    draws = {k: {p: [] for p in pairs} for k in ("block", "iid", "rho_block")}
+    discards = 0
     for _ in range(boots):
-        # draw instance POSITIONS (0..n_instances-1), not id values: ids are numbered across sets (rehearsal IndexError)
-        inst = {s: (lambda n: rng.integers(0, n, n))(len(np.unique(i))) for s, (_, i) in syn.items()}
-        ih = np.concatenate([wk_h[w] for w in rng.integers(0, h_n_weeks, h_n_weeks)]); i0 = np.concatenate([wk_0[w] for w in rng.integers(0, WEEKS, WEEKS)])
+        inst = {s_: draw_instance_positions(p["scen"], rng) for s_, p in pre.items()}
+        for _try in range(100):
+            ih = np.concatenate([wk_h[w] for w in rng.integers(0, h_n_weeks, h_n_weeks)])
+            i0 = np.concatenate([wk_0[w] for w in rng.integers(0, s0_n_weeks, s0_n_weeks)])
+            if len(ih) and len(i0):
+                break
+            discards += 1
         jh, j0 = rng.integers(0, len(H), len(H)), rng.integers(0, len(S0), len(S0))
         for kind, (a_idx, h_idx) in (("block", (i0, ih)), ("iid", (j0, jh))):
-            r = _arm_recalls(names, S0, syn, a_idx, inst); h = H[h_idx].mean(0)
+            if not len(h_idx) or not len(a_idx):
+                continue
+            r = _arm_recalls(names, S0, pre, a_idx, inst, equal_instances); h = H[h_idx].mean(0)
             for a, b in pairs:
                 draws[kind][(a, b)].append(np.abs(r[a] - h).mean() - np.abs(r[b] - h).mean())
-    pct = lambda x: [float(v) for v in np.percentile(x, [2.5, 97.5])]
-    contrasts = {f"{a}-{b}": {"e4_diff": metrics[a]["e4"] - metrics[b]["e4"], "ci_block": pct(draws["block"][(a, b)]),
-                              "ci_iid": pct(draws["iid"][(a, b)]), "rho_diff": metrics[a]["rho"] - metrics[b]["rho"]}
+                if kind == "block":
+                    d = _rho(r[a], h) - _rho(r[b], h)
+                    if np.isfinite(d):
+                        draws["rho_block"][(a, b)].append(d)
+    rate = discards / (boots + discards)
+    block_ok = occ_h >= need_h and occ_0 >= need_0 and rate <= MAX_DISCARD_RATE
+    status = "available" if block_ok else (f"unavailable: holdout weeks {occ_h}/{h_n_weeks} (need {need_h}), "
+                                             f"S0 weeks {occ_0}/{s0_n_weeks} (need {need_0}), redraw rate {rate:.2f}")
+    pct = lambda x: [float(v) for v in np.percentile(x, [2.5, 97.5])] if len(x) else None
+    contrasts = {f"{a}-{b}": {"e4_diff": metrics[a]["e4"] - metrics[b]["e4"],
+                              "ci_block": pct(draws["block"][(a, b)]) if block_ok else None, "block_status": status,
+                              "ci_iid": pct(draws["iid"][(a, b)]),
+                              "rho_diff": metrics[a]["rho"] - metrics[b]["rho"],
+                              "rho_ci_block": pct(draws["rho_block"][(a, b)]) if block_ok else None,
+                              "rho_valid_draws": len(draws["rho_block"][(a, b)])}
                  for a, b in pairs}
     return {"recall_holdout": dict(zip(names, hold.tolist())), "recall_arms": {a: dict(zip(names, r.tolist())) for a, r in rec.items()},
-            "metrics": metrics, "contrasts": contrasts, "syn_minus_s0_block_draws": draws["block"][("SYN", "S0")],
-            "n_holdout": int(len(H)), "n_s0": int(len(S0))}
+            "metrics": metrics, "contrasts": contrasts,
+            "syn_minus_s0_block_draws": draws["block"][("SYN", "S0")] if block_ok else [],
+            "block_diagnostics": {"occupied_weeks_holdout": occ_h, "occupied_weeks_s0": occ_0, "redraws": discards,
+                                  "redraw_rate": rate, "status": status},
+            "n_holdout": int(len(H)), "n_s0": int(len(S0)), "equal_instances": equal_instances}
 
 
 def shift_contrast(d_event: np.ndarray, d_p1: np.ndarray, d_p2: np.ndarray) -> dict:

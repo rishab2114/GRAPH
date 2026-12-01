@@ -116,3 +116,97 @@ def test_post_cutoff_history_build_refuses_without_approval(tmp_path, monkeypatc
     monkeypatch.setattr(ts, "APPROVAL", tmp_path / "missing.md")
     with pytest.raises(ApprovalRequired):
         ts.build_post_cutoff_history(date(2022, 10, 3), approval_file=tmp_path / "missing.md")
+
+
+# ---- Codex V5 (2026-11-26/27): complete, correctly dated inputs; frame from all successful senders
+def test_load_history_refuses_missing_or_misdated_days(tmp_path, monkeypatch):
+    import json as _j
+    import gffs.tornado_study as ts
+    from gffs.tornado_study import MissingInput
+    h = tmp_path / "history"; h.mkdir()
+    monkeypatch.setattr(ts, "STUDY", tmp_path)
+    (h / "2022-01-01.json").write_text(_j.dumps({"day": "2022-01-01"}))
+    with pytest.raises(MissingInput):                                  # 2022-01-02 missing
+        ts.load_history(date(2022, 1, 1), date(2022, 1, 3))
+    (h / "2022-01-02.json").write_text(_j.dumps({"day": "2021-12-31"}))
+    with pytest.raises(MissingInput):                                  # misdated content
+        ts.load_history(date(2022, 1, 1), date(2022, 1, 3))
+    (h / "2022-01-02.json").write_text(_j.dumps({"day": "2022-01-02"}))
+    assert len(ts.load_history(date(2022, 1, 1), date(2022, 1, 3))) == 2
+
+
+def test_frame_includes_successful_contract_creators_with_null_destination():
+    import pandas as pd
+    from gffs.tornado_study import frame_senders, graph_edges
+    week = pd.DataFrame({"src": ["a", "creator", "b"], "dst": ["b", None, "a"], "category": ["simple_transfer", "call", "failed"]})
+    assert frame_senders(week) == {"a", "creator"}                     # failed sender b excluded; creator kept
+    assert graph_edges(week)["src"].tolist() == ["a"]                  # graph drops null destinations and failures
+
+
+def test_only_the_documented_eoa_may_lack_a_registry_record():
+    from gffs.tornado_study import EOA_EXCEPTIONS, MissingInput, ofac_created_dates
+    from gffs.tornado_study_data import ofac_addresses
+    listed = ofac_addresses()
+    reg = {a: "2020-01-01 00:00:00" for a in listed if a not in EOA_EXCEPTIONS}
+    out = ofac_created_dates(reg)
+    assert all(out[a] == "1970-01-01" for a in EOA_EXCEPTIONS)
+    reg.pop(sorted(reg)[0])
+    with pytest.raises(MissingInput):
+        ofac_created_dates(reg)
+
+
+# ---- Codex V6: power branches, explicit outcomes, aggregation
+def test_power_decision_branches():
+    from gffs.tornado_study import power_decision
+    assert power_decision(100)["outcome"] == "scored" and power_decision(100)["horizon_weeks"] == 8
+    assert power_decision(50)["outcome"] == "needs_26w"
+    d = power_decision(50, 120)
+    assert d["outcome"] == "scored" and d["horizon_weeks"] == 26 and "different estimand" in d["estimand"]
+    assert power_decision(50, 90)["outcome"] == "underpowered"
+
+
+def test_aggregate_withholds_D_unless_three_comparable_8_week_results(tmp_path):
+    import json as _j
+    from gffs.tornado_study import aggregate
+    cut = ["2022-08-08", "2022-06-08", "2022-04-08"]
+    def write(c, r):
+        f = tmp_path / f"{c}.json"; f.write_text(_j.dumps({c: r})); return f
+    scored = lambda h: {"outcome": "scored", "horizon_weeks": h, "contrasts": {"SYN-S0": {"e4_diff": -0.05}},
+                        "syn_minus_s0_block_draws": [-0.05] * 10}
+    ok = aggregate(cut, {c: write(c, scored(8)) for c in cut})
+    assert ok["status"] == "complete" and ok["shift_contrast_D"]["available"]
+    w26 = aggregate(cut, {**{c: write(c, scored(8)) for c in cut}, cut[0]: write(cut[0], scored(26))})
+    assert w26["status"] == "complete" and not w26["shift_contrast_D"]["available"]
+    up = aggregate(cut, {**{c: write(c, scored(8)) for c in cut}, cut[0]: write(cut[0], {"outcome": "underpowered"})})
+    assert up["status"] == "complete" and not up["shift_contrast_D"]["available"]
+    missing = aggregate(cut, {c: write(c, scored(8)) for c in cut[:2]})
+    assert missing["status"] == "incomplete" and missing["cutoffs"][cut[2]]["outcome"] == "missing"
+
+
+# ---- Codex V2: within-scenario instance resampling, per-cutoff streams, sparse weeks
+def test_instance_draws_are_stratified_by_scenario():
+    from gffs.tornado_study import draw_instance_positions
+    scen = np.array([0] * 10 + [1] * 30)                  # unequal scenario sizes (by instance)
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        d = draw_instance_positions(scen, rng)
+        assert (scen[d] == 0).sum() == 10 and (scen[d] == 1).sum() == 30
+
+
+def test_cutoff_streams_are_reproducible_and_independent():
+    from gffs.tornado_study import cutoff_rng
+    a1, a2 = cutoff_rng(date(2022, 8, 8)).random(5), cutoff_rng(date(2022, 8, 8)).random(5)
+    b = cutoff_rng(date(2022, 6, 8)).random(5)
+    assert np.allclose(a1, a2) and not np.allclose(a1, b)
+
+
+def test_sparse_weeks_make_the_block_interval_unavailable_not_nan():
+    from gffs.tornado_study import evaluate
+    rng = np.random.default_rng(3); D = 4
+    H = (rng.random((104, D)) < 0.3).astype(float); hw = np.zeros(104, int)           # all positives in one week
+    S0 = (rng.random((300, D)) < 0.3).astype(float); s0w = rng.integers(0, 8, 300)
+    syn = {s: ((rng.random((60, D)) < 0.3).astype(float), np.repeat(np.arange(20), 3), np.zeros(60, int)) for s in ("S1", "S2", "S3")}
+    r = evaluate([f"d{i}" for i in range(D)], S0, s0w, syn, H, hw, boots=50, seed=np.random.default_rng(0))
+    c = r["contrasts"]["SYN-S0"]
+    assert c["ci_block"] is None and "unavailable" in c["block_status"] and c["ci_iid"] is not None
+    assert r["block_diagnostics"]["occupied_weeks_holdout"] == 1
