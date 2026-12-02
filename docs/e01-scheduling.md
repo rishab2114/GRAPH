@@ -150,3 +150,34 @@ Freeze it with the synonym groups before any score. The current counts are diagn
   - in-distribution results reported alongside.
 - **Not claimed:** a single compositional split and one seed. This is a feasibility check that learning beats fixed
   rules, not the E03 selection study.
+
+## Learner v0 denominators (2 December 2026, committed before any learner score)
+
+The 26 November metric list had two problems that Codex raised: "share optimal" was computed over the instances a policy
+solved, which rewards a policy for giving up, and "infeasibility detected" credited a greedy heuristic for failing,
+though a failed greedy pass proves nothing. The metrics are replaced as follows **before `python -m gffs.sched.learn` has
+ever been run** (the commit containing this section precedes `results/e01_learner_v0.json`).
+
+**Gate.** `python -m gffs.sched.dataset validate` must report `ok` (all 880 expected instances present once, spec and
+fingerprint equal to a fresh regeneration, every stored optimal schedule re-verified, no unresolved label). Done on
+2 December: ok, 0 problems, 0 unresolved in every family (`results/e01_dataset_validation.json`). The version manifest
+was not written when the labels were built (26 November); versions were recorded at validation and are bound from now on.
+
+**Every returned schedule is checked by the independent verifier.** An invalid schedule counts as not found.
+
+| Quantity | Denominator |
+|---|---|
+| Coverage | valid schedules ÷ **all** certified-feasible held-out instances |
+| Optimal share (primary) | valid schedules at the certified optimum ÷ **all** certified-feasible held-out instances |
+| Relative gap | mean and median of (makespan − optimum) ÷ optimum, only on the **common subset** where every policy returned a valid schedule; the subset size is reported |
+| Certified-infeasible instances | "no schedule found" count, reported as a sanity check only; a schedule returned there is an error to investigate, never a success |
+
+**Primary comparison.** Learned v0 minus the best fixed rule, on optimal share, paired by instance. The best fixed rule
+is chosen among deadline rule, latest finish and most successors by optimal share on the **training** families only, so
+the test set never picks its own baseline. Interval: 95% paired bootstrap, 2,000 draws, instances resampled within each
+held-out family (seed 0). Learned minus random is secondary.
+
+**Reading.** "Learning beats fixed rules" only if the primary interval excludes 0 **and** the learned rule's coverage is
+not lower than the baseline's. If the interval includes 0, the result is "no evidence of a difference" whatever the
+point estimate. With two held-out families, 160 instances and one seed, any result is a feasibility signal, not a
+general claim.
