@@ -210,3 +210,28 @@ def test_sparse_weeks_make_the_block_interval_unavailable_not_nan():
     c = r["contrasts"]["SYN-S0"]
     assert c["ci_block"] is None and "unavailable" in c["block_status"] and c["ci_iid"] is not None
     assert r["block_diagnostics"]["occupied_weeks_holdout"] == 1
+
+
+def test_offline_aggregation_end_to_end_from_evaluate_outputs(tmp_path):
+    """Codex V7: evaluate() receipts -> aggregate(), with independent streams per cutoff; a below-floor placebo blocks D."""
+    import json as _j
+    from gffs.tornado_study import evaluate, aggregate, cutoff_rng
+    cut = ["2022-08-08", "2022-06-08", "2022-04-08"]
+    def fake(c):
+        rng = np.random.default_rng(int(c.replace("-", ""))); D = 5
+        H = (rng.random((150, D)) < 0.3).astype(float); S0 = (rng.random((200, D)) < 0.3).astype(float)
+        syn = {s: ((rng.random((90, D)) < 0.3).astype(float), np.repeat(np.arange(30), 3), np.repeat(np.arange(30) % 3, 3))
+               for s in ("S1", "S2", "S3", "S4")}
+        r = evaluate([f"d{j}" for j in range(D)], S0, rng.integers(0, 8, 200), syn, H, rng.integers(0, 8, 150), boots=50,
+                     seed=cutoff_rng(date.fromisoformat(c)))
+        r.update({"outcome": "scored", "horizon_weeks": 8})
+        f = tmp_path / f"{c}.json"; f.write_text(_j.dumps({c: r})); return f
+    files = {c: fake(c) for c in cut}
+    out = aggregate(cut, files)
+    D_ = out["shift_contrast_D"]
+    assert out["status"] == "complete" and D_["available"] and np.isfinite(D_["D"])
+    e = [out["cutoffs"][c]["contrasts"]["SYN-S0"]["e4_diff"] for c in cut]
+    assert abs(D_["D"] - (e[0] - (e[1] + e[2]) / 2)) < 1e-12
+    files[cut[2]] = tmp_path / "low.json"; files[cut[2]].write_text(_j.dumps({cut[2]: {"outcome": "below_floor", "positives_8w": 40}}))
+    low = aggregate(cut, files)
+    assert low["status"] == "complete" and not low["shift_contrast_D"]["available"]

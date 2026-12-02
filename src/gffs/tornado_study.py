@@ -330,12 +330,9 @@ def strict_tau(s: np.ndarray, alpha: float = ALERT_RATE) -> tuple[float, float]:
 def train_part(tk: dict) -> dict:
     """What training needs from one task: all positives, and its smallest-key unlabelled candidates (streaming)."""
     pos = sorted(tk["positives"])
-    neg = [a for a in tk["eligible"] if a not in tk["positives"]]
+    neg = sorted(a for a in tk["eligible"] if a not in tk["positives"])    # sorted: no set/hash order leaks (Biomed audit)
     keys = sample_keys(neg, str(tk["t"]))
-    if len(neg) > TRAIN_UNLABELLED:
-        idx = np.argpartition(keys, TRAIN_UNLABELLED)[:TRAIN_UNLABELLED]
-    else:
-        idx = np.arange(len(neg))
+    idx = np.lexsort((np.arange(len(neg)), keys))[:TRAIN_UNLABELLED]          # by key, ties by address order
     chosen = [neg[i] for i in idx]
     return {"Xp": X_for(tk, pos), "Xn": X_for(tk, chosen), "kn": keys[idx],
             "sizes": {"frame": tk["frame_size"], "eligible": len(tk["eligible"]), "positives": len(pos),
@@ -450,51 +447,63 @@ def _stress_sets() -> dict:
 
 
 def run() -> dict:
-    """The single frozen run (design + A1-A3): post-cutoff labels (gated), one process per cutoff, then D."""
+    """The single frozen run (design + A1-A3): post-cutoff labels (gated), one process per cutoff, then aggregate()."""
     from gffs.tornado_study_data import EVAL_CUTOFFS
     build_post_cutoff_history(CUTOFF + timedelta(weeks=WEEKS))          # 8-week labels; the 26-week branch builds more
-    results = {}
-    for f in _per_cutoff("run-one", EVAL_CUTOFFS):
-        results.update(json.loads(f.read_text()))
-    ok = [str(c) for c in EVAL_CUTOFFS if "metrics" in results.get(str(c), {})]
-    if len(ok) == 3:
-        ev_, p1, p2 = (results[str(c)] for c in EVAL_CUTOFFS)
-        dc = shift_contrast(np.array(ev_["syn_minus_s0_block_draws"]), np.array(p1["syn_minus_s0_block_draws"]),
-                            np.array(p2["syn_minus_s0_block_draws"]))
-        dc["D"] = ev_["contrasts"]["SYN-S0"]["e4_diff"] - (p1["contrasts"]["SYN-S0"]["e4_diff"] + p2["contrasts"]["SYN-S0"]["e4_diff"]) / 2
-        results["shift_contrast_D"] = dc
-    Path("results/tornado_stage2.json").write_text(json.dumps(results, indent=1, default=str))
-    return results
+    files = {str(c): Path(f"results/tornado_run_{c}.json") for c in EVAL_CUTOFFS}
+    _per_cutoff("run-one", EVAL_CUTOFFS)
+    out = aggregate([str(c) for c in EVAL_CUTOFFS], files)
+    _write_json(Path("results/tornado_stage2.json"), out)
+    return out
+
+
+def _receipt(c, rec: dict) -> None:
+    """Every cutoff ends with exactly one explicit outcome file (Codex V6), written atomically."""
+    _write_json(Path(f"results/tornado_run_{c}.json"), {str(c): rec})
 
 
 def run_one(cutoffs, rehearsal: bool = False) -> dict:
     """One evaluated cutoff of the frozen run. Post-cutoff labels only behind the approval gate.
+    Order per cutoff: counts -> power receipt (written before any score) -> fit -> score -> evaluate -> receipt.
     rehearsal=True: the calibration week stands in for the evaluation week (all pre-cutoff, no new labels), the full code
     path runs, and ONLY shapes and finiteness are written: no metric value is printed or saved."""
+    import gc
     from gffs.scenarios import size_sampler_from
     from gffs.tornado_study_data import HISTORY_START
     registry, sets, results = load_registry(), _stress_sets(), {}
     for c in cutoffs:
         td = task_dates(c); weeks = WEEKS
-        import gc
         ev_date = td["calibration"] if rehearsal else c
         ch = compact_history(load_history(HISTORY_START, ev_date + timedelta(weeks=WEEKS)))
         ev = build_task(ev_date, ch, registry, keep_edges=True)
-        if c == CUTOFF and not rehearsal:                             # power rule (s7): a count, before any score
-            n8 = len(ev["positives"]); rule = {"positives_8w": n8}
-            if n8 < 100:
+        n8 = len(ev["positives"])
+        if c == CUTOFF and not rehearsal:                             # power rule (s7): counts only, before any score
+            rule = power_decision(n8)
+            if rule["outcome"] == "needs_26w":
                 build_post_cutoff_history(c + timedelta(weeks=26))
-                ch = compact_history(load_history(HISTORY_START, c + timedelta(weeks=26))); weeks = 26
-                ev["positives"] = labels_compact(ch, ev["eligible"], c, weeks=26); rule["positives_26w"] = len(ev["positives"])
-                if len(ev["positives"]) < 100:
-                    results[str(c)] = {"underpowered": rule}
-                Path(f"results/tornado_run_{c}.json").write_text(json.dumps(results, indent=1)); continue
-            Path("results").mkdir(exist_ok=True)
-            Path("results/tornado_power_rule.json").write_text(json.dumps({**rule, "horizon_weeks": weeks}, indent=1))
+                ch = compact_history(load_history(HISTORY_START, c + timedelta(weeks=26)))
+                ev["positives"] = labels_compact(ch, ev["eligible"], c, weeks=26)
+                rule = power_decision(n8, len(ev["positives"]))
+        else:                                                         # placebo cutoffs: 8-week only, same floor
+            rule = power_decision(n8)
+            if rule["outcome"] != "scored":
+                rule = {"outcome": "below_floor", "positives_8w": n8}
+        weeks = rule.get("horizon_weeks", WEEKS)
+        tk = build_task(td["calibration"], ch, registry); cal = cal_part(tk); del tk; gc.collect()
+        n_s0 = len(cal["Xp"])
+        if rule["outcome"] == "scored" and n_s0 < POWER_FLOOR:
+            rule = {"outcome": "below_floor", "positives_8w": n8, "s0_positives": n_s0, "reason": "calibration-week positives"}
+        rule["s0_positives"] = n_s0
+        if not rehearsal:
+            _write_json(Path(f"results/tornado_power_{c}.json"), rule)
+        if rule["outcome"] != "scored":
+            if not rehearsal:
+                _receipt(c, rule)
+            results[str(c)] = rule
+            continue
         parts = []
         for t in td["train"]:
             tk = build_task(t, ch, registry); parts.append(train_part(tk)); del tk; gc.collect()
-        tk = build_task(td["calibration"], ch, registry); cal = cal_part(tk); del tk; gc.collect()
         X, y = merge_training(parts)
         act = pd.concat([p["Xp"] for p in parts], ignore_index=True)
         sampler = size_sampler_from(act.rename(columns={"in_W": "in_deg", "out_W": "out_deg", "peel_run_W": "peel_run"}),
@@ -504,39 +513,44 @@ def run_one(cutoffs, rehearsal: bool = False) -> dict:
         posh = sorted(ev["positives"])
         X0, Xh, Xc = cal["Xp"], X_for(ev, posh), cal["Xc"]
         S0, H = np.zeros((len(X0), len(names))), np.zeros((len(posh), len(names)))
-        syn = {k: (np.zeros((len(v[0]), len(names))), v[1]) for k, v in syn_X.items()}
+        syn = {k: (np.zeros((len(v[0]), len(names))),) + tuple(v[1:]) for k, v in syn_X.items()}
         model_ids, taus = {}, {}
         for j, name in enumerate(names):
             m = detectors()[name]().fit(X, y.astype(int))           # fitted ONCE; scores every arm and the holdout (A1)
-            tau, rate = strict_tau(scores(m, Xc)); taus[name] = {"tau": tau, "calibration_alert_rate": rate}
+            tau, rate = strict_tau(scores(m, Xc))
+            taus[name] = {"tau": tau, "calibration_alert_rate": rate, "alerts": int(round(rate * len(Xc))), "calibration_n": len(Xc)}
             model_ids[name] = __import__("hashlib").sha256(__import__("pickle").dumps(m)).hexdigest()[:16]
             S0[:, j] = scores(m, X0) > tau; H[:, j] = scores(m, Xh) > tau
             for k in syn:
                 syn[k][0][:, j] = scores(m, syn_X[k][0]) > tau
         keep = [j for j, nme in enumerate(names) if taus[nme]["calibration_alert_rate"] > 0]      # Amendment A3
         sub = lambda M: M[:, keep]
-        r = evaluate([names[j] for j in keep], sub(S0), cal["weeks"], {k: (sub(v[0]), v[1]) for k, v in syn.items()}, sub(H),
-                     np.array([ev["positives"][a] for a in posh]), h_n_weeks=weeks)
+        r = evaluate([names[j] for j in keep], sub(S0), cal["weeks"], {k: (sub(v[0]),) + tuple(v[1:]) for k, v in syn.items()},
+                     sub(H), np.array([ev["positives"][a] for a in posh]), h_n_weeks=weeks, seed=cutoff_rng(c))
         r["degenerate_detectors_excluded"] = [nme for j, nme in enumerate(names) if j not in keep]
-        r.update({"horizon_weeks": weeks, "thresholds": taus, "model_hash": model_ids,
+        r.update({"outcome": "scored", "horizon_weeks": weeks, "power": rule, "thresholds": taus, "model_hash": model_ids,
                   "sizes": {"eligible": len(ev["eligible"]), "holdout_positives": len(posh), "s0_positives": len(X0)}})
+        if "estimand" in rule:
+            r["estimand_note"] = rule["estimand"]
         if rehearsal:
-            fin = lambda x: bool(np.all(np.isfinite([v for v in x.values() if isinstance(v, (int, float))])))
-            shape = {"detectors_kept": len(r["metrics"]["S0"]) and len(r["recall_holdout"]), "excluded": r["degenerate_detectors_excluded"],
+            fin = lambda iv: iv is not None and bool(np.isfinite(iv).all())
+            shape = {"detectors_kept": len(r["recall_holdout"]), "excluded": r["degenerate_detectors_excluded"],
+                     "alerts": {k: (v["alerts"], v["calibration_n"]) for k, v in taus.items()},
                      "arms": sorted(r["metrics"]), "contrasts": sorted(r["contrasts"]), "n_holdout": r["n_holdout"], "n_s0": r["n_s0"],
                      "synthetic_rows": {k: int(len(v[1])) for k, v in syn.items()},
-                     # primary statistic only; rank correlation is undefined by construction for constant baselines
                      "e4_finite_all_arms": bool(all(np.isfinite(m["e4"]) for m in r["metrics"].values())),
-                     "contrast_cis_finite": bool(all(np.isfinite(c["ci_block"]).all() and np.isfinite(c["ci_iid"]).all()
-                                                     for c in r["contrasts"].values())),
+                     "block_status": r["block_diagnostics"]["status"],
+                     "block_ci_finite_where_available": bool(all(fin(c_["ci_block"]) for c_ in r["contrasts"].values()))
+                                                         if r["block_diagnostics"]["status"] == "available" else None,
+                     "iid_ci_finite": bool(all(fin(c_["ci_iid"]) for c_ in r["contrasts"].values())),
                      "rho_undefined_only_for_constant_baselines": bool(all(np.isfinite(m["rho"]) for a, m in r["metrics"].items()
                                                                           if a not in ("B_const", "B_zero"))),
-                     "block_draws": len(r["syn_minus_s0_block_draws"])}
-            Path(f"results/tornado_rehearsal_{c}.json").write_text(json.dumps(shape, indent=1))
+                     "block_draws": len(r["syn_minus_s0_block_draws"]), "redraw_rate": r["block_diagnostics"]["redraw_rate"]}
+            _write_json(Path(f"results/tornado_rehearsal_{c}.json"), shape)
             print("rehearsal", c, json.dumps(shape), flush=True)
             continue
         results[str(c)] = r
-        Path(f"results/tornado_run_{c}.json").write_text(json.dumps({str(c): r}, indent=1, default=str))
+        _receipt(c, r)
     return results
 
 
@@ -545,7 +559,7 @@ def run_one(cutoffs, rehearsal: bool = False) -> dict:
 def synthetic_accounts(task: dict, sets: dict[str, list[tuple]], sampler, per: int = 200, seed: int = 0):
     """Each instance = Elliptic's motif shapes with accounts as nodes and S (payment) edges, attached by one S edge from
     a distinct active eligible account of the evaluation week (contexts never shared, so instances never interact).
-    Returns {set: (features of its synthetic accounts, instance id per row)}."""
+    Returns {set: (features of its synthetic accounts, instance id per row, scenario id per row)}."""
     from gffs.scenarios import scenario
     rng = np.random.default_rng(seed)
     active = np.array(sorted(task["features"].index))
@@ -553,13 +567,13 @@ def synthetic_accounts(task: dict, sets: dict[str, list[tuple]], sampler, per: i
     ctx = rng.choice(active, total, replace=False)
     rows, owner, k = [], {}, 0
     for sname, pairs in sets.items():
-        for pair in pairs:
+        for pi, pair in enumerate(pairs):
             for _ in range(per):
                 kk, L = sampler(rng)
                 nodes, es, entry = scenario(tuple(pair), kk, L, prefix=f"syn:{sname}:{k}")
                 rows += [(a, b, "simple_transfer") for a, b in es] + [(ctx[k], entry, "simple_transfer")]
                 for n in nodes:
-                    owner[n] = (sname, k)
+                    owner[n] = (sname, k, pi)
                 k += 1
     syn = pd.DataFrame(rows, columns=["src", "dst", "category"])
     combined = pd.concat([task["clean_edges"][["src", "dst", "category"]], syn], ignore_index=True)
@@ -569,7 +583,8 @@ def synthetic_accounts(task: dict, sets: dict[str, list[tuple]], sampler, per: i
     out = {}
     for sname in sets:
         idx = [n for n in feats.index if owner[n][0] == sname]
-        out[sname] = (feats.loc[idx, FEATURES].astype(float), np.array([owner[n][1] for n in idx]))
+        out[sname] = (feats.loc[idx, FEATURES].astype(float), np.array([owner[n][1] for n in idx]),
+                      np.array([owner[n][2] for n in idx]))
     return out
 
 
