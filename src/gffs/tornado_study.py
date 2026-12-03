@@ -355,6 +355,7 @@ def cal_part(tk: dict) -> dict:
     sample = smallest_keys(el, keys, CAL_SAMPLE)
     pos = sorted(tk["positives"])
     return {"Xc": X_for(tk, sample), "Xp": X_for(tk, pos), "weeks": np.array([tk["positives"][a] for a in pos]),
+            "active": np.array([a in tk["features"].index for a in pos], dtype=bool),
             "sizes": {"frame": tk["frame_size"], "eligible": len(el), "positives": len(pos),
                       "active_eligible": len(tk["features"]), "prior_excluded": tk["prior_excluded"],
                       "infrastructure": tk["infra_size"]}}
@@ -400,7 +401,9 @@ def dry_run(cutoffs=None) -> dict:
         for name, make in detectors().items():
             m = make().fit(X, y.astype(int))
             tau, rate = strict_tau(scores(m, cal["Xc"]))
-            rep["detectors"][name] = {"tau": tau, "realised_calibration_alert_rate": rate, "degenerate": bool(rate == 0.0)}
+            n_c = len(cal["Xc"])
+            rep["detectors"][name] = {"tau": tau, "realised_calibration_alert_rate": rate, "alerts": int(round(rate * n_c)),
+                                      "calibration_n": n_c, "degenerate": bool(rate == 0.0)}
         out[str(c)] = rep
         print(c, json.dumps({k: rep[k] for k in ("training_rows", "training_positives")}), flush=True)
         Path("results").mkdir(exist_ok=True)
@@ -446,9 +449,40 @@ def _stress_sets() -> dict:
             "S3": [(m,) for m in MOTIFS], "S4": [tuple(x) for x in s4]}
 
 
+def run_manifest(kind: str, out: Path | None = None) -> dict:
+    """Pin a run to its code, inputs, versions and frozen constants (Codex architecture note, Biomed reproduction list).
+    Inputs are content-hashed per directory; the run refuses to report if the tree is dirty."""
+    import hashlib, platform, subprocess
+    import sklearn, scipy
+    from gffs.tornado_study_data import STUDY, EVAL_CUTOFFS, HISTORY_START
+    def tree(d: Path) -> dict:
+        h, n = hashlib.sha256(), 0
+        for f in sorted(x for x in d.rglob("*") if x.is_file()):
+            h.update(str(f.relative_to(d)).encode())
+            with f.open("rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    h.update(chunk)
+            n += 1
+        return {"files": n, "sha256": h.hexdigest()}
+    git = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
+    m = {"kind": kind, "commit": git("rev-parse", "HEAD"), "dirty_tracked_files": git("status", "--porcelain", "-uno").splitlines(),
+         "inputs": {d.name: tree(d) for d in sorted(STUDY.iterdir()) if d.is_dir()},
+         "registry_sha256": hashlib.sha256((STUDY / "contracts_registry.parquet").read_bytes()).hexdigest(),
+         "versions": {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__,
+                      "sklearn": sklearn.__version__, "scipy": scipy.__version__},
+         "frozen": {"cutoffs": [str(c) for c in EVAL_CUTOFFS], "history_start": str(HISTORY_START), "weeks": WEEKS,
+                    "power_floor": POWER_FLOOR, "max_discard_rate": MAX_DISCARD_RATE, "cutoff_streams": "SeedSequence([0, ordinal])",
+                    "boots": 1000, "detectors": sorted(detectors())}}
+    _write_json(out or Path(f"results/tornado_{kind}_manifest.json"), m)
+    return m
+
+
 def run() -> dict:
     """The single frozen run (design + A1-A3): post-cutoff labels (gated), one process per cutoff, then aggregate()."""
     from gffs.tornado_study_data import EVAL_CUTOFFS
+    man = run_manifest("run")
+    if man["dirty_tracked_files"]:
+        raise MissingInput(f"tracked files modified; the run must be pinned to a clean commit: {man['dirty_tracked_files']}")
     build_post_cutoff_history(CUTOFF + timedelta(weeks=WEEKS))          # 8-week labels; the 26-week branch builds more
     files = {str(c): Path(f"results/tornado_run_{c}.json") for c in EVAL_CUTOFFS}
     _per_cutoff("run-one", EVAL_CUTOFFS)
@@ -512,21 +546,46 @@ def run_one(cutoffs, rehearsal: bool = False) -> dict:
         names = sorted(detectors())
         posh = sorted(ev["positives"])
         X0, Xh, Xc = cal["Xp"], X_for(ev, posh), cal["Xc"]
-        S0, H = np.zeros((len(X0), len(names))), np.zeros((len(posh), len(names)))
-        syn = {k: (np.zeros((len(v[0]), len(names))),) + tuple(v[1:]) for k, v in syn_X.items()}
+        sc = {"cal": [], "S0": [], "H": [], **{k: [] for k in syn_X}}                # raw scores, one column per detector
         model_ids, taus = {}, {}
         for j, name in enumerate(names):
             m = detectors()[name]().fit(X, y.astype(int))           # fitted ONCE; scores every arm and the holdout (A1)
-            tau, rate = strict_tau(scores(m, Xc))
+            sc["cal"].append(scores(m, Xc)); sc["S0"].append(scores(m, X0)); sc["H"].append(scores(m, Xh))
+            for k in syn_X:
+                sc[k].append(scores(m, syn_X[k][0]))
+            tau, rate = strict_tau(sc["cal"][-1])
             taus[name] = {"tau": tau, "calibration_alert_rate": rate, "alerts": int(round(rate * len(Xc))), "calibration_n": len(Xc)}
             model_ids[name] = __import__("hashlib").sha256(__import__("pickle").dumps(m)).hexdigest()[:16]
-            S0[:, j] = scores(m, X0) > tau; H[:, j] = scores(m, Xh) > tau
-            for k in syn:
-                syn[k][0][:, j] = scores(m, syn_X[k][0]) > tau
+        sc = {k: np.column_stack(v) for k, v in sc.items()}
         keep = [j for j, nme in enumerate(names) if taus[nme]["calibration_alert_rate"] > 0]      # Amendment A3
-        sub = lambda M: M[:, keep]
-        r = evaluate([names[j] for j in keep], sub(S0), cal["weeks"], {k: (sub(v[0]),) + tuple(v[1:]) for k, v in syn.items()},
-                     sub(H), np.array([ev["positives"][a] for a in posh]), h_n_weeks=weeks, seed=cutoff_rng(c))
+        kept_names = [names[j] for j in keep]
+        h_weeks = np.array([ev["positives"][a] for a in posh])
+
+        def flags(alpha):
+            t = np.array([strict_tau(sc["cal"][:, j], alpha)[0] for j in keep])
+            f = lambda M: (M[:, keep] > t).astype(float)
+            return f(sc["S0"]), f(sc["H"]), {k: (f(sc[k]),) + tuple(v[1:]) for k, v in syn_X.items()}
+        S0, H, syn = flags(ALERT_RATE)
+        r = evaluate(kept_names, S0, cal["weeks"], syn, H, h_weeks, h_n_weeks=weeks, seed=cutoff_rng(c))
+        # ---- design s8 "also reported": descriptive, never criteria; A1 equal-instance sensitivity with its interval
+        desc = {"equal_instance_weighting": evaluate(kept_names, S0, cal["weeks"], syn, H, h_weeks, h_n_weeks=weeks,
+                                                      seed=cutoff_rng(c, seed=1), equal_instances=True)}
+        for alpha in (0.005, 0.02):
+            S0a, Ha, syna = flags(alpha)
+            desc[f"alert_rate_{alpha}"] = evaluate(kept_names, S0a, cal["weeks"], syna, Ha, h_weeks, boots=0, h_n_weeks=weeks)
+        act_h = np.array([a in ev["features"].index for a in posh], dtype=bool)
+        desc["active_only"] = {**evaluate(kept_names, S0[cal["active"]], cal["weeks"][cal["active"]], syn, H[act_h], h_weeks[act_h],
+                                          boots=0, h_n_weeks=weeks),
+                               "n_holdout_active": int(act_h.sum()), "n_s0_active": int(cal["active"].sum())}
+        desc["per_scenario_recall"] = {k: {int(sid): dict(zip(kept_names, v[0][v[2] == sid].mean(0).tolist()))
+                                           for sid in np.unique(v[2])} for k, v in syn.items()}
+        desc["deferred"] = {"day_block_interval": "deferred, dated note 2026-12-03", "refit_workflow": "deferred, dated note 2026-12-03",
+                            "recipients": "deferred, dated note 2026-12-03"}
+        for k_ in ("syn_minus_s0_block_draws",):
+            for d_ in desc.values():
+                if isinstance(d_, dict):
+                    d_.pop(k_, None)
+        r["descriptive_s8"] = desc
         r["degenerate_detectors_excluded"] = [nme for j, nme in enumerate(names) if j not in keep]
         r.update({"outcome": "scored", "horizon_weeks": weeks, "power": rule, "thresholds": taus, "model_hash": model_ids,
                   "sizes": {"eligible": len(ev["eligible"]), "holdout_positives": len(posh), "s0_positives": len(X0)}})
@@ -659,7 +718,7 @@ def evaluate(names, S0, s0_weeks, syn, H, h_weeks, boots: int = 1000, seed=0, h_
                     d = _rho(r[a], h) - _rho(r[b], h)
                     if np.isfinite(d):
                         draws["rho_block"][(a, b)].append(d)
-    rate = discards / (boots + discards)
+    rate = discards / max(1, boots + discards)
     block_ok = occ_h >= need_h and occ_0 >= need_0 and rate <= MAX_DISCARD_RATE
     status = "available" if block_ok else (f"unavailable: holdout weeks {occ_h}/{h_n_weeks} (need {need_h}), "
                                              f"S0 weeks {occ_0}/{s0_n_weeks} (need {need_0}), redraw rate {rate:.2f}")
@@ -691,4 +750,5 @@ if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else "dry-run"
     arg = [date.fromisoformat(sys.argv[2])] if len(sys.argv) > 2 else None
     {"dry-run": lambda: dry_run_all(), "dry-run-one": lambda: dry_run(arg), "registry": build_registry,
-     "run": run, "run-one": lambda: run_one(arg), "rehearse": lambda: run_one(arg, rehearsal=True)}[step]()
+     "run": run, "run-one": lambda: run_one(arg), "rehearse": lambda: run_one(arg, rehearsal=True),
+     "manifest": lambda: print(json.dumps(run_manifest("pre_cutoff"), indent=1)[:2000])}[step]()

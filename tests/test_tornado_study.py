@@ -235,3 +235,15 @@ def test_offline_aggregation_end_to_end_from_evaluate_outputs(tmp_path):
     files[cut[2]] = tmp_path / "low.json"; files[cut[2]].write_text(_j.dumps({cut[2]: {"outcome": "below_floor", "positives_8w": 40}}))
     low = aggregate(cut, files)
     assert low["status"] == "complete" and not low["shift_contrast_D"]["available"]
+
+
+def test_descriptive_evaluate_without_bootstrap_reports_points_only():
+    """Design s8 slices are descriptive: boots=0 gives point metrics and no interval (never a crash or a fake CI)."""
+    from gffs.tornado_study import evaluate
+    rng = np.random.default_rng(5); D = 3
+    H = (rng.random((50, D)) < 0.3).astype(float); S0 = (rng.random((60, D)) < 0.3).astype(float)
+    syn = {s: ((rng.random((30, D)) < 0.3).astype(float), np.repeat(np.arange(10), 3), np.repeat(np.arange(10) % 2, 3))
+           for s in ("S1", "S2", "S3")}
+    r = evaluate(list("abc"), S0, rng.integers(0, 8, 60), syn, H, rng.integers(0, 8, 50), boots=0)
+    assert np.isfinite(r["metrics"]["SYN"]["e4"])
+    assert all(c["ci_iid"] is None and c["ci_block"] is None for c in r["contrasts"].values())

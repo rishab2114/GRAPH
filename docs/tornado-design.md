@@ -345,3 +345,47 @@ of zero to every arm. With 8 of 10 detectors remaining, the minimum of 8 (review
 calibration week standing in for the evaluation week) checks the full code path and writes only shapes and finiteness,
 never metric values.
 
+
+## Implementation note N1 (2026-12-03): Codex V2–V7 repairs, the sparse-week rule, §8 reporting and deferrals
+
+Written before any data dated on or after 2022-08-08 has been read, and before the approval file exists. It fixes how
+already-frozen rules are executed; no hypothesis, estimand, threshold rule or success criterion changes.
+
+**Execution of existing rules (Codex V2, V3, V5, V6).**
+- The 1% threshold is chosen by integer exceedance counts (`allowed = floor(α·n)`), so exact boundaries hold: 2,000 of
+  200,000 calibration addresses at most, ties never pushed over. The refreshed rehearsal receipt lists numerators and
+  denominators per detector.
+- Every expected history day must exist and carry its own date; a missing or misdated input stops the run before any
+  score. Frame senders come from all successful transactions of the week, including contract creations with no
+  destination; only the one documented EOA may lack a registry record.
+- Each cutoff ends with exactly one explicit outcome: `scored` (8 or 26 weeks), `underpowered`, or `below_floor`
+  (evaluation, placebo or calibration-week positives under 100). The count receipt is written before any model is
+  fitted. A 26-week result is reported as a different estimand. The primary shift contrast D is computed only when all
+  three cutoffs are scored on the 8-week horizon; otherwise it is reported as unavailable with each cutoff's outcome.
+- Synthetic instances are resampled whole **within their scenario**; every cutoff has its own reproducible stream
+  (`SeedSequence([0, ordinal(cutoff)])`), so the three cutoffs' draws for D are independent.
+
+**Sparse-week rule (proposed 2026-12-01, frozen here).** For the week-block interval of a cutoff:
+1. if fewer than half of the holdout weeks, or fewer than half of the calibration-week S0 weeks, contain a positive,
+   the block interval is reported as **unavailable** (never NaN) with the occupied-week counts;
+2. a block draw with no positive on either side is redrawn (up to 100 tries); if more than **20%** of draws needed a
+   redraw, the block interval is reported as unavailable with the redraw rate;
+3. the i.i.d. interval is always reported alongside. H1 is decided on the block interval as before; if it is
+   unavailable at C, H1 is reported as **not assessable**, never decided on the i.i.d. interval.
+
+**§8 descriptive items, implemented (never criteria):** H2/H3 rank-correlation differences with block intervals from the
+same paired draws; per-detector recalls; equal-instance weighting (the A1 sensitivity, with its own interval);
+alert rates of 0.5% and 2% (thresholds recomputed on the same calibration scores, same fitted models; points only);
+active-only positives (positives with an edge in the scored week; points only, with counts); per-scenario (per-motif)
+recalls.
+
+**Deferred, stated now so the deferral cannot depend on results:**
+- *Day-block interval* (A1 sensitivity): needs per-day deposit timing in the label history; the week index is what the
+  runner carries. Deferred to a post-run secondary analysis on the same receipts' inputs, labelled as such.
+- *Refit workflow* (§5, A1 named secondary): requires refitting on training plus calibration per detector, which doubles
+  fitting cost; deferred to a separate secondary run after the primary receipt exists, reported as secondary.
+- *Recipients, descriptively*: deferred; no recipient field is built by the runner.
+
+**Reproducibility.** The run writes `results/tornado_run_manifest.json` (commit, content hashes of every input
+directory and the registry, package versions, frozen constants) and refuses to start if tracked files are modified.
+Ordering does not depend on Python's hash seed (`scripts/hashseed_check.py`: identical digests under two seeds).
