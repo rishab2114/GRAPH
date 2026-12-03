@@ -1,0 +1,7 @@
+/home/user/graph/.venv/lib/python3.13/site-packages/sklearn/linear_model/_logistic.py:1435: FutureWarning: 'n_jobs' has no effect since 1.8 and will be removed in 1.10. You provided 'n_jobs=1', please leave it unspecified.
+  warnings.warn(msg, category=FutureWarning)
+/home/user/graph/.venv/lib/python3.13/site-packages/sklearn/svm/_base.py:1295: ConvergenceWarning: Liblinear failed to converge, increase the number of iterations.
+  warnings.warn(
+/home/user/graph/.venv/lib/python3.13/site-packages/sklearn/linear_model/_logistic.py:1435: FutureWarning: 'n_jobs' has no effect since 1.8 and will be removed in 1.10. You provided 'n_jobs=1', please leave it unspecified.
+  warnings.warn(msg, category=FutureWarning)
+rehearsal 2022-08-08 {"detectors_kept": 8, "excluded": ["knn", "tree"], "alerts": {"extra_trees": [1964, 200000], "hgb": [1998, 200000], "knn": [0, 200000], "lr": [691, 200000], "lr_scaled": [2000, 200000], "mlp": [2000, 200000], "nb": [1999, 200000], "rf": [1999, 200000], "rf_balanced": [1775, 200000], "tree": [0, 200000]}, "arms": ["B_const", "B_shrink", "B_zero", "S0", "S1", "S2", "S3", "S4", "SYN"], "contrasts": ["S1-S0", "S1-S2", "S2-S0", "S3-S0", "S4-S0", "S4-S1", "S4-S2", "SYN-B_const", "SYN-B_shrink", "SYN-S0"], "n_holdout": 866, "n_s0": 866, "synthetic_rows": {"S1": 33599, "S2": 27338, "S3": 14548, "S4": 31041}, "e4_finite_all_arms": true, "block_status": "available", "block_ci_finite_where_available": true, "iid_ci_finite": true, "rho_undefined_only_for_constant_baselines": true, "block_draws": 1000, "redraw_rate": 0.0}
