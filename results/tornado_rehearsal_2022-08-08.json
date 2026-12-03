@@ -4,6 +4,48 @@
   "knn",
   "tree"
  ],
+ "alerts": {
+  "extra_trees": [
+   1964,
+   200000
+  ],
+  "hgb": [
+   1998,
+   200000
+  ],
+  "knn": [
+   0,
+   200000
+  ],
+  "lr": [
+   691,
+   200000
+  ],
+  "lr_scaled": [
+   2000,
+   200000
+  ],
+  "mlp": [
+   2000,
+   200000
+  ],
+  "nb": [
+   1999,
+   200000
+  ],
+  "rf": [
+   1999,
+   200000
+  ],
+  "rf_balanced": [
+   1775,
+   200000
+  ],
+  "tree": [
+   0,
+   200000
+  ]
+ },
  "arms": [
   "B_const",
   "B_shrink",
@@ -36,7 +78,10 @@
   "S4": 31041
  },
  "e4_finite_all_arms": true,
- "contrast_cis_finite": true,
+ "block_status": "available",
+ "block_ci_finite_where_available": true,
+ "iid_ci_finite": true,
  "rho_undefined_only_for_constant_baselines": true,
- "block_draws": 1000
+ "block_draws": 1000,
+ "redraw_rate": 0.0
 }

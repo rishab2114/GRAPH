@@ -1,8 +1,11 @@
 # Multi-split study: does graph structure forecast new ATT&CK technique pairs beyond popularity?
 
 **Short answer: mostly no.** Across 9 settings (3 rolling time splits × 3 edge definitions),
-a baseline that only uses how common each technique is ("frequency") is matched or beaten by
-every supervised graph model. Shared-neighbour structure does carry a small, consistent signal
+a baseline that only uses how common each technique is ("frequency") is hard to beat. The best
+supervised model (`logreg_popularity`) beats it in 3 of 9 settings and is worse, with an interval excluding 0, in 5;
+`logreg_all` beats it in 1 of 9 and is worse in 6 (table 1). *(Corrected 2 December 2026: this sentence previously
+said frequency "is matched or beaten by every supervised graph model", which reversed the comparison; flagged by Codex.)*
+Shared-neighbour structure does carry a small, consistent signal
 *within* popularity bands. An untrained blend of popularity and structure gains up to 0.03 AUC,
 but it was designed after seeing the data and does worse at the top of the ranking.
 A pre-registered prospective test is set out in [`PREREGISTRATION.md`](../../PREREGISTRATION.md).

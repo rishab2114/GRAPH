@@ -1,0 +1,190 @@
+{
+ "split": {
+  "held_out_families": [
+   "fam:precedence+renewable_capacity+deadlines+resource_calendar",
+   "fam:precedence+renewable_capacity+release_dates+resource_calendar"
+  ],
+  "train_instances": 520,
+  "test_instances": 160,
+  "train_families": [
+   "fam:precedence+renewable_capacity",
+   "fam:precedence+renewable_capacity+deadlines",
+   "fam:precedence+renewable_capacity+deadlines+min_time_lags",
+   "fam:precedence+renewable_capacity+min_time_lags",
+   "fam:precedence+renewable_capacity+release_dates",
+   "fam:precedence+renewable_capacity+release_dates+deadlines",
+   "fam:precedence+renewable_capacity+release_dates+min_time_lags",
+   "fam:precedence+renewable_capacity+resource_calendar",
+   "fam:precedence+renewable_capacity+resource_calendar+min_time_lags"
+  ],
+  "family_overlap": 0
+ },
+ "weights": {
+  "duration": -0.1148003126956922,
+  "demand_share": -1.0660979981308611,
+  "n_succ": 0.4549472996423861,
+  "n_pred": -0.19012881511565788,
+  "tail": 0.12540252395710738,
+  "head": -0.13816945600288832,
+  "slack": 0.041273878418275387,
+  "release": -0.051347447580737414,
+  "has_deadline": 2.886699555199691,
+  "deadline_slack": 0.058148488747725637,
+  "calendar_overlap": -0.019254125643079455
+ },
+ "best_fixed_rule_chosen_on_training": "latest_finish",
+ "primary_learned_minus_best_fixed": {
+  "diff": -0.1038961038961039,
+  "ci95": [
+   -0.2077922077922078,
+   -0.012662337662339434
+  ],
+  "n": 77,
+  "a_only": 4,
+  "b_only": 12
+ },
+ "secondary_learned_minus_random": {
+  "diff": 0.025974025974025976,
+  "ci95": [
+   -0.09090909090909091,
+   0.14285714285714285
+  ],
+  "n": 77,
+  "a_only": 12,
+  "b_only": 10
+ },
+ "test": {
+  "learned_v0": {
+   "n_certified_feasible": 77,
+   "coverage": 0.974025974025974,
+   "optimal_share_all_feasible": 0.5064935064935064,
+   "no_schedule_found_on_feasible": 2,
+   "invalid_schedules_returned": 0,
+   "n_common_subset": 68,
+   "mean_gap_common_subset": 0.04223279086605532,
+   "median_gap_common_subset": 0.0,
+   "n_certified_infeasible": 83,
+   "no_schedule_found_on_infeasible": 83,
+   "schedule_returned_on_certified_infeasible": 0
+  },
+  "deadline_rule": {
+   "n_certified_feasible": 77,
+   "coverage": 0.974025974025974,
+   "optimal_share_all_feasible": 0.6623376623376623,
+   "no_schedule_found_on_feasible": 2,
+   "invalid_schedules_returned": 0,
+   "n_common_subset": 68,
+   "mean_gap_common_subset": 0.02431060005148163,
+   "median_gap_common_subset": 0.0,
+   "n_certified_infeasible": 83,
+   "no_schedule_found_on_infeasible": 83,
+   "schedule_returned_on_certified_infeasible": 0
+  },
+  "latest_finish": {
+   "n_certified_feasible": 77,
+   "coverage": 0.935064935064935,
+   "optimal_share_all_feasible": 0.6103896103896104,
+   "no_schedule_found_on_feasible": 5,
+   "invalid_schedules_returned": 0,
+   "n_common_subset": 68,
+   "mean_gap_common_subset": 0.02190701071478019,
+   "median_gap_common_subset": 0.0,
+   "n_certified_infeasible": 83,
+   "no_schedule_found_on_infeasible": 83,
+   "schedule_returned_on_certified_infeasible": 0
+  },
+  "most_successors": {
+   "n_certified_feasible": 77,
+   "coverage": 0.9090909090909091,
+   "optimal_share_all_feasible": 0.5454545454545454,
+   "no_schedule_found_on_feasible": 7,
+   "invalid_schedules_returned": 0,
+   "n_common_subset": 68,
+   "mean_gap_common_subset": 0.032740432256925536,
+   "median_gap_common_subset": 0.0,
+   "n_certified_infeasible": 83,
+   "no_schedule_found_on_infeasible": 83,
+   "schedule_returned_on_certified_infeasible": 0
+  },
+  "random": {
+   "n_certified_feasible": 77,
+   "coverage": 0.948051948051948,
+   "optimal_share_all_feasible": 0.4805194805194805,
+   "no_schedule_found_on_feasible": 4,
+   "invalid_schedules_returned": 0,
+   "n_common_subset": 68,
+   "mean_gap_common_subset": 0.04301269671948844,
+   "median_gap_common_subset": 0.01282051282051282,
+   "n_certified_infeasible": 83,
+   "no_schedule_found_on_infeasible": 83,
+   "schedule_returned_on_certified_infeasible": 0
+  }
+ },
+ "train_in_distribution": {
+  "learned_v0": {
+   "n_certified_feasible": 520,
+   "coverage": 0.9884615384615385,
+   "optimal_share_all_feasible": 0.675,
+   "no_schedule_found_on_feasible": 6,
+   "invalid_schedules_returned": 0,
+   "n_common_subset": 508,
+   "mean_gap_common_subset": 0.027087756579083983,
+   "median_gap_common_subset": 0.0,
+   "n_certified_infeasible": 200,
+   "no_schedule_found_on_infeasible": 200,
+   "schedule_returned_on_certified_infeasible": 0
+  },
+  "deadline_rule": {
+   "n_certified_feasible": 520,
+   "coverage": 0.9942307692307693,
+   "optimal_share_all_feasible": 0.6846153846153846,
+   "no_schedule_found_on_feasible": 3,
+   "invalid_schedules_returned": 0,
+   "n_common_subset": 508,
+   "mean_gap_common_subset": 0.030302782852934067,
+   "median_gap_common_subset": 0.0,
+   "n_certified_infeasible": 200,
+   "no_schedule_found_on_infeasible": 200,
+   "schedule_returned_on_certified_infeasible": 0
+  },
+  "latest_finish": {
+   "n_certified_feasible": 520,
+   "coverage": 0.9884615384615385,
+   "optimal_share_all_feasible": 0.7346153846153847,
+   "no_schedule_found_on_feasible": 6,
+   "invalid_schedules_returned": 0,
+   "n_common_subset": 508,
+   "mean_gap_common_subset": 0.020383216162414602,
+   "median_gap_common_subset": 0.0,
+   "n_certified_infeasible": 200,
+   "no_schedule_found_on_infeasible": 200,
+   "schedule_returned_on_certified_infeasible": 0
+  },
+  "most_successors": {
+   "n_certified_feasible": 520,
+   "coverage": 0.9846153846153847,
+   "optimal_share_all_feasible": 0.6961538461538461,
+   "no_schedule_found_on_feasible": 8,
+   "invalid_schedules_returned": 0,
+   "n_common_subset": 508,
+   "mean_gap_common_subset": 0.025713031590931267,
+   "median_gap_common_subset": 0.0,
+   "n_certified_infeasible": 200,
+   "no_schedule_found_on_infeasible": 200,
+   "schedule_returned_on_certified_infeasible": 0
+  },
+  "random": {
+   "n_certified_feasible": 520,
+   "coverage": 0.9807692307692307,
+   "optimal_share_all_feasible": 0.6115384615384616,
+   "no_schedule_found_on_feasible": 10,
+   "invalid_schedules_returned": 0,
+   "n_common_subset": 508,
+   "mean_gap_common_subset": 0.03641925130941941,
+   "median_gap_common_subset": 0.0,
+   "n_certified_infeasible": 200,
+   "no_schedule_found_on_infeasible": 200,
+   "schedule_returned_on_certified_infeasible": 0
+  }
+ }
+}

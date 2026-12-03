@@ -30,10 +30,15 @@ def held_out_families() -> set[str]:
                                            if m in c]) for i, c in enumerate(pairs) if i % 3 == 2}
 
 
-MANIFEST = OUT.with_name("dataset_manifest.json")
+OUT_V1 = OUT.with_name("dataset_v1.jsonl")   # 2 Dec 2026: seeds doubled (20 -> 40) at the owner's request; v0 kept as is
+SEEDS_V1 = 40
 
 
-def versions() -> dict:
+def manifest_path(out: Path) -> Path:
+    return out.with_name(out.stem + "_manifest.json")
+
+
+def versions(seeds: int = SEEDS) -> dict:
     """What a cached label depends on: the generator, solver and graph-hash stack (Codex P2: bind resume to versions)."""
     import platform, networkx, numpy, scipy
     try:
@@ -42,29 +47,29 @@ def versions() -> dict:
     except ImportError:
         hv = "scipy-bundled"
     return {"python": platform.python_version(), "numpy": numpy.__version__, "scipy": scipy.__version__,
-            "networkx": networkx.__version__, "highs": hv, "first_stage_s": FIRST, "second_stage_s": SECOND, "seeds": SEEDS}
+            "networkx": networkx.__version__, "highs": hv, "first_stage_s": FIRST, "second_stage_s": SECOND, "seeds": seeds}
 
 
-def expected():
+def expected(seeds: int = SEEDS):
     """Every (composition, template, seed) the dataset must hold, with its regenerated spec."""
     for comp in compositions():
         for tpl in TEMPLATES:
-            for seed in range(SEEDS):
+            for seed in range(seeds):
                 yield comp, tpl, seed, generate(comp, tpl, seed, hard=True)
 
 
-def validate(rows: list[dict] | None = None) -> dict:
+def validate(rows: list[dict] | None = None, out: Path = OUT, seeds: int = SEEDS) -> dict:
     """Completeness and integrity before any learner score (Codex P2): every expected key present exactly once, spec and
     fingerprint equal to a fresh regeneration, every optimal label re-verified independently, unresolved labels by family."""
     from collections import Counter, defaultdict
     from gffs.sched.verify import verify
-    rows = rows if rows is not None else [json.loads(l) for l in OUT.read_text().splitlines()]
+    rows = rows if rows is not None else [json.loads(l) for l in out.read_text().splitlines()]
     by_key = defaultdict(list)
     for r in rows:
         by_key[(r["family"], r["template"], r["seed"])].append(r)
     problems, status = [], defaultdict(Counter)
     n_expected = 0
-    for comp, tpl, seed, spec in expected():
+    for comp, tpl, seed, spec in expected(seeds):
         n_expected += 1
         key = (family_id(spec), tpl, seed); got = by_key.pop(key, [])
         if len(got) != 1:
@@ -87,24 +92,24 @@ def validate(rows: list[dict] | None = None) -> dict:
     unresolved = {f: sum(n for s_, n in c.items() if s_ not in ("optimal", "infeasible")) for f, c in status.items()}
     return {"ok": not problems, "rows": len(rows), "expected": n_expected, "problems": problems[:50], "n_problems": len(problems),
             "status_by_family": {f: dict(c) for f, c in sorted(status.items())}, "unresolved_by_family": unresolved,
-            "versions": versions()}
+            "versions": versions(seeds)}
 
 
-def build() -> None:
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    done = {}
-    if MANIFEST.exists() and OUT.exists():
-        old = json.loads(MANIFEST.read_text())
-        if old != versions():
-            raise RuntimeError(f"cached labels were made with {old}; now {versions()}: rebuild into a new file, never mix")
+def build(out: Path = OUT, seeds: int = SEEDS) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done, man = {}, manifest_path(out)
+    if man.exists() and out.exists():
+        old = json.loads(man.read_text())
+        if old != versions(seeds):
+            raise RuntimeError(f"cached labels were made with {old}; now {versions(seeds)}: rebuild into a new file, never mix")
     else:
-        MANIFEST.write_text(json.dumps(versions(), indent=1))
-    if OUT.exists():
-        done = {(r["family"], r["template"], r["seed"]): r["fingerprint"] for r in map(json.loads, OUT.read_text().splitlines())}
-    with OUT.open("a") as fh:
+        man.write_text(json.dumps(versions(seeds), indent=1))
+    if out.exists():
+        done = {(r["family"], r["template"], r["seed"]): r["fingerprint"] for r in map(json.loads, out.read_text().splitlines())}
+    with out.open("a") as fh:
         for comp in compositions():
             for tpl in TEMPLATES:
-                for seed in range(SEEDS):
+                for seed in range(seeds):
                     spec = generate(comp, tpl, seed, hard=True)
                     key = (family_id(spec), tpl, seed)
                     if key in done:
@@ -124,6 +129,14 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["validate"]:
         rep = validate(); Path("results/e01_dataset_validation.json").write_text(json.dumps(rep, indent=1))
+        print(json.dumps({k: rep[k] for k in ("ok", "rows", "expected", "n_problems", "unresolved_by_family")}, indent=1))
+    elif sys.argv[1:] == ["build-v1"]:
+        if not OUT_V1.exists():                     # seeds 0-19 regenerate identically (validated), so v0 labels carry over
+            assert validate()["ok"], "v0 must validate before its labels are reused"
+            OUT_V1.write_text(OUT.read_text())
+        build(OUT_V1, SEEDS_V1)
+    elif sys.argv[1:] == ["validate-v1"]:
+        rep = validate(out=OUT_V1, seeds=SEEDS_V1); Path("results/e01_dataset_v1_validation.json").write_text(json.dumps(rep, indent=1))
         print(json.dumps({k: rep[k] for k in ("ok", "rows", "expected", "n_problems", "unresolved_by_family")}, indent=1))
     else:
         print("held-out families:", sorted(held_out_families()))
