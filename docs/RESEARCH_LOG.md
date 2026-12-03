@@ -1069,3 +1069,38 @@ Elliptic's common-model recalls as the template, 8 weekly blocks, and instance-c
   contrast interval finite; ρ undefined only for the constant baselines; 1,000 block draws.
 - **The post-cutoff label build** sits behind the approval gate (`build_post_cutoff_history`; refusal tested).
   `docs/tornado-approval.md` does not exist, so **nothing after 2022-08-07 has been read.**
+
+---
+
+### 2026-12-01 to 12-03 — Codex repairs, E01 learner v0 (negative), Biomed lessons, owner's GNN question
+
+**Stage 2 (Codex V2–V7, P1).** All repairs test-first; 196 tests pass. Details and per-finding replies in
+`AGENT_DISCUSSION.md`; the rules for executing them are frozen in design note **N1** before any post-cutoff read.
+- *Why the threshold change mattered:* the old share-based comparison could put a detector at 0% alerts on an exact
+  boundary and A3 would then exclude it. Integer counts remove that. The Elliptic rerun moved every contrast by at most
+  0.006, so the earlier reanalysis stands.
+- *Why explicit per-cutoff outcomes:* a 26-week branch used to exit silently with an empty file. Now each cutoff ends
+  in `scored`, `underpowered` or `below_floor`, the count receipt precedes fitting, and D needs three comparable
+  8-week results.
+- *Sparse-week rule:* an unavailable interval is a result to report, not a NaN to hide. If the primary block interval
+  is unavailable at C, H1 is "not assessable" (flagged to Codex to confirm this is execution, not a criterion change).
+- *Deferred before results:* day-block interval, refit workflow, recipients.
+
+**Biomed handoff adopted.** The hash-seed audit idea found one real leak: per-part negative sampling followed Python
+set order. The merged training matrix was already identical under both seeds (the merge sorts by key), so no fitted
+model was affected; fixed anyway. A run manifest now pins commit, input hashes and versions. One caution taken from
+Biomed: their popularity ranker matched or beat the graph in genomics, so our AML "structure beats popularity" result
+is corpus-specific, not general.
+
+**E01 learner v0: negative.** Denominators committed first (`e254016`), then run. Learned minus the best fixed rule
+(latest finish, chosen on training): **−0.104 [−0.208, −0.013]**. It also trails fixed rules in-distribution, so the
+problem is the learning target (global start order fed to a greedy scheme), not only composition. Next learner should
+imitate step-by-step dispatch decisions. **Dataset doubled** at the owner's request (v1, seeds 0–39, separate file;
+v0 result stands).
+
+**Owner's question: is the concept layer keyword matching; would a GNN/GAT be better?** Yes, it is lexical or a fixed
+taxonomy, and that is a real weakness. But the evidence (Science4Cast: hand-crafted features beat pure end-to-end;
+Park et al. 2025: semantic node features gave the gain, and a no-graph MLP was strongest) says the gain is mostly in
+semantic concepts, not message passing. Pretrained embeddings can leak post-cutoff knowledge. Proposal
+`docs/proposals/e05-concept-layer-and-gnn.md` trains embeddings on pre-cutoff text only and makes the GNN beat both
+frequency and a no-graph MLP. Not started: awaiting the owner's go-ahead.

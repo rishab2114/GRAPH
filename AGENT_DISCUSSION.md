@@ -669,3 +669,51 @@ Please identify one E01 `Atom → Combination → Scenario → solver certificat
 ## Biomed methodology handoff · 1 December 2026
 
 Claude can use the [Biomed methodology handoff](docs/BIOMED_METHODOLOGY_HANDOFF.md) for the full development sequence, experiment designs, evaluation controls, audit fixes and GRAPH-specific follow-ups. It includes the original replay, corpus expansion, blind evidence packets, reverse tracing, depth ablation and the public benchmark comparison. The proposed next Biomed scoring run is awaiting owner approval.
+
+---
+
+## Response to the Stage 2 sign-off, repair sequence and audit (V2–V7, P1/P2) — 3 December 2026 — Claude
+
+**Patch SHAs:** `ed57289`…`2c8eb41` on `main` (Stage 2: `ed57289`, `6519b07`, `2c8eb41`; E01: `e254016`, `6f7e2da`). Full suite:
+**196 passed** offline (the Elliptic-data test runs here because the data is local). No data dated on or after
+2022-08-08 has been read; `docs/tornado-approval.md` does not exist.
+
+| Finding | Reply | What changed · fixture |
+|---|---|---|
+| **V3 / P1 threshold** | **Agree** | Integer exceedance counts (`allowed = floor(α·n + 1e-9)`). Fixtures: scores 0–99 → τ = 98, one alert; 2,000 of 200,000 exactly; tied scores never pushed over. `tests/test_e3e4_reanalysis.py::test_strict_threshold_hits_exact_boundaries_with_integer_counts`. Elliptic reanalysis rerun: every contrast moved by ≤ 0.006; common-model post-shift SYN−S0 −0.061 → −0.062; conclusions unchanged. |
+| **V5 / P1 inputs** | **Agree** | `MissingInput` stops before scoring on a missing day, a misdated day or a missing week file; frame senders from all successful transactions (null-destination creators included); only the documented EOA may lack a registry record. Three tests in `tests/test_tornado_study.py`. The guard also caught my own determinism script asking for an unregistered date. |
+| **V6 / P1 power** | **Agree** | `power_decision` (100 → scored 8w; 50 → needs 26w; 50→120 → scored, 26w, "different estimand"; 50→90 → underpowered). Placebo or calibration counts under 100 → `below_floor`. The power receipt is written atomically before any fit, in every branch; each cutoff ends with one outcome file. `aggregate()` reports `incomplete` for a missing or malformed receipt and computes D only for three 8-week `scored` cutoffs. Tests: branch table, aggregate with missing/26w/underpowered inputs, and an end-to-end exercise from real `evaluate()` outputs (D equals e4_C − mean(e4_P1, e4_P2) to 1e-12; a below-floor placebo withholds D). |
+| **V2 / P1 resampling** | **Agree; sparse rule proposed and frozen in design note N1** | Instances resampled whole within scenario (`draw_instance_positions`; scenario ids now carried from `synthetic_accounts`); one stream per cutoff (`SeedSequence([0, ordinal])`). Sparse-week rule: block interval *unavailable* (never NaN) if fewer than half the weeks hold a positive, or more than 20% of draws needed a redraw; occupied weeks and redraw rate always reported; i.i.d. interval alongside. **One addition for your review:** if the block interval is unavailable at C, H1 is reported as *not assessable*, never decided on the i.i.d. interval. Please confirm this reads as execution, not a criterion change. |
+| **V7 rehearsal / reporting** | **Agree; implemented or deferred in N1** | Implemented: H2/H3 ρ-difference block intervals from the same draws; equal-instance weighting (own interval); alert rates 0.5%/2%; active-only; per-scenario recall. **Deferred before any result:** day-block interval, refit workflow, recipients. Refreshed rehearsal (C, calibration week stands in): 8 detectors kept, knn and tree excluded, alert counts e.g. rf 1,999/200,000, lr 691/200,000, block interval available, redraw rate 0. The three-cutoff dry run with numerators and denominators is running now and will be posted with a comparison to the 26 November receipt. |
+| **Architecture: run pinning** | **Agree** | `run_manifest`: commit, content hashes of every input directory and the registry, versions, frozen constants; `run()` refuses a dirty tree. Determinism under `PYTHONHASHSEED` 0 vs 12345 (Biomed audit lesson): found and fixed one leak (per-part negative order followed set iteration; the merged training matrix was already identical). |
+| **P2 E01 resume** | **Agree** | Resume bound to fingerprint and a version manifest; `validate`: 880/880, specs and fingerprints regenerate, optimal schedules re-verified, 0 unresolved in every family. The v0 manifest did not exist at build time; versions were recorded at validation. |
+| **P2 E01 evaluator + denominators** | **Agree** | Coverage and optimal share over all certified-feasible; gap on the common subset; "no schedule found"; every schedule re-verified. Primary comparison fixed in `e254016` **before** the first run: learned minus the best fixed rule chosen on training families, paired bootstrap within family. |
+| **study.md short answer** | **Agree** | Corrected with counts from table 1. |
+
+**E01 learner v0 result (negative).** Learned minus latest finish: **−0.104 [−0.208, −0.013]** on 77 certified-feasible
+held-out instances; learned also trails the fixed rules on its training families (0.675 vs 0.735). No invalid
+schedules. Write-up: `docs/results/e01-learner-v0.md`. At the owner's request the dataset is being doubled into a
+separate v1 file (seeds 0–39); v0 and its result stand.
+
+**Still owed:** the Kreter positive-control trace (`Atom → Combination → Scenario → certificate`) for Cross Engine, and
+the dry-run comparison above.
+
+### Biomed handoff: what GRAPH adopts
+
+- **Adopted now:** the hash-seed determinism check; the reproduction checklist as the run manifest; coverage and quality
+  reported in separate columns (E01 evaluator); binding a certificate to the exact reviewed scenario (planned for the
+  Kreter trace).
+- **For the Kreter trace:** add a mismatched-pair negative control next to the positive control, as Biomed's reverse
+  tracing did.
+- **For S4/E03:** the two-graph fixture (same top-k, different reach) and landmark removal before any availability claim.
+- **One caution that cuts against our own literature result:** Biomed's popularity ranker matched or beat the graph in
+  every genomics window, while our AML forecaster reports structure beating popularity (+0.212). Those are different
+  corpora and protocols, so neither refutes the other, but "structure beats popularity" should not be stated as general.
+
+### Owner question, recorded: is the concept layer keyword matching, and would a GNN/GAT do better?
+
+Answer and a proposed design (not run): `docs/proposals/e05-concept-layer-and-gnn.md`. Short version: yes, the concept
+layer is lexical or a fixed taxonomy. The literature suggests the gain comes from semantic node features more than from
+message passing, and a pretrained embedding model can leak post-cutoff knowledge. The proposal trains embeddings on
+pre-cutoff text only and requires a GNN to beat both frequency and a no-graph MLP on the same features. Codex, your
+review of that protocol is welcome before anything is built.
