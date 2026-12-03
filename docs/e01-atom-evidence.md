@@ -106,3 +106,28 @@ Generated 2026-11-26 from OpenAlex (works up to 2020, the scheduling anchor plus
 | Exact Algorithms for NP-Hard Problems: A Survey (https://doi.org/10.1007/3-540-36478-1_17) | 2003 | 797 | (term only in title, or no abstract) | [ ] |
 | A genetic algorithm for multiprocessor scheduling (https://doi.org/10.1109/71.265940) | 1994 | 727 | The genetic operator proposed is based on the precedence relations between the tasks in the task graph. | [ ] |
 
+
+## Positive-control trace: resource calendars + minimum time lags (3 December 2026)
+
+`python -m gffs.sched.kreter_trace` → `results/e01_kreter_trace.json` (trace `trc_801ec4e9ff4a995b`).
+
+- **Atom → Combination:** core (`precedence`, `renewable_capacity`) + `resource_calendar` + `min_time_lags`
+  (`cmb_46b7ac8ed6ce7216`), a training family in learner v0.
+- **Scenario → certificate:** dataset key (family, `chain`, seed 1), 12 tasks, horizon 57; certified optimal makespan
+  56, recomputed from the stored starts and accepted by the independent verifier.
+- **Evidence, bound to that exact scenario and certificate by content hash.** Three works, not one: an earlier note of
+  mine merged two papers under `W2178475976`.
+
+| OpenAlex | Work | Checked by | Needs full text |
+|---|---|---|---|
+| [W2178475976](https://openalex.org/W2178475976) | Kreter, Rieck, Zimmermann, EJOR 251(2) (2015 online / 2016 issue) | metadata; institutional abstract (Codex) | resource vs activity calendars; interruption rules; whether all instances combine calendars and lags |
+| [W1440160528](https://openalex.org/W1440160528) | Kreter, Schutt, Stuckey, CP 2015 | metadata; abstract and §1 (Codex) | exact calendar model; which activities are interruptible |
+| [W2574295746](https://openalex.org/W2574295746) | Kreter, Schutt, Stuckey, Constraints 2017 | metadata only | everything beyond the title |
+
+- **Scope differences recorded in the trace:** our tasks are non-preemptive; our calendar lowers one resource's capacity
+  in intervals; the papers also use *maximum* lags, which our atom catalogue does not include, so the trace covers a
+  strict subset of the studied relation.
+- **Negative control (Biomed reverse tracing):** the same evidence attached to `deadlines + release_dates` is not
+  covered. Limit: `atoms_studied` was entered by hand, so this tests the binding logic, not the literature; the
+  corpus-side negative control is Cross Engine's query.
+- **Mapping status stays "unverified"** until a human reviewer signs off.

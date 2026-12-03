@@ -1,0 +1,175 @@
+{
+ "trace_id": "trc_801ec4e9ff4a995b",
+ "atoms": [
+  {
+   "id": "precedence",
+   "definition": "finish-to-start precedence: an activity starts only after each predecessor finishes",
+   "mapping_status": "unverified"
+  },
+  {
+   "id": "renewable_capacity",
+   "definition": "a renewable resource with constant per-period capacity shared by running activities",
+   "mapping_status": "unverified"
+  },
+  {
+   "id": "resource_calendar",
+   "definition": "resource capacity varies over time (reduced availability in given intervals)",
+   "mapping_status": "unverified"
+  },
+  {
+   "id": "min_time_lags",
+   "definition": "generalised precedence: an activity starts at least a given lag after another starts",
+   "mapping_status": "unverified"
+  }
+ ],
+ "combination": {
+  "id": "cmb_46b7ac8ed6ce7216",
+  "atoms": [
+   "precedence",
+   "renewable_capacity",
+   "resource_calendar",
+   "min_time_lags"
+  ],
+  "relation": "co-constraint",
+  "family": "fam:precedence+renewable_capacity+resource_calendar+min_time_lags"
+ },
+ "scenario": {
+  "id": "scn_1617ca3348119a79",
+  "dataset_key": [
+   "fam:precedence+renewable_capacity+resource_calendar+min_time_lags",
+   "chain",
+   1
+  ],
+  "fingerprint": "43ea93df341c5ed6",
+  "tasks": 12,
+  "horizon": 57
+ },
+ "certificate": {
+  "status": "optimal",
+  "certified_optimal": true,
+  "makespan": 56,
+  "recomputed_makespan": 56,
+  "independent_verifier": "ok",
+  "solver_stack": {
+   "python": "3.13.18",
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "networkx": "3.7",
+   "highs": "scipy-bundled",
+   "first_stage_s": 30.0,
+   "second_stage_s": 300.0,
+   "seeds": 20
+  }
+ },
+ "evidence": [
+  {
+   "openalex": "W2178475976",
+   "doi": "10.1016/j.ejor.2015.11.021",
+   "work": "Kreter, Rieck, Zimmermann. Models and solution procedures for the resource-constrained project scheduling problem with general temporal constraints and calendars. EJOR 251(2)",
+   "reported_years": {
+    "openalex": 2015,
+    "undermind_and_issue": 2016
+   },
+   "atoms_studied": [
+    "precedence",
+    "renewable_capacity",
+    "resource_calendar",
+    "min_time_lags",
+    "max_time_lags"
+   ],
+   "relation": "joint model: renewable resources with calendars + general temporal constraints (min and max lags)",
+   "checked_by": "title and OpenAlex metadata (this session); institutional abstract (Codex, 27 Nov)",
+   "needs_full_text": [
+    "whether calendars apply to resources, activities or both",
+    "interruption semantics (which activities may be interrupted at calendar breaks)",
+    "whether every test instance combines calendars with lags, or only some"
+   ]
+  },
+  {
+   "openalex": "W1440160528",
+   "doi": "10.1007/978-3-319-23219-5_19",
+   "work": "Kreter, Schutt, Stuckey. Modeling and Solving Project Scheduling with Calendars. CP 2015, LNCS",
+   "reported_years": {
+    "openalex": 2015
+   },
+   "atoms_studied": [
+    "precedence",
+    "renewable_capacity",
+    "resource_calendar",
+    "min_time_lags",
+    "max_time_lags"
+   ],
+   "relation": "constraint-programming models for RCPSP/max-cal (calendars + general temporal constraints)",
+   "checked_by": "title and OpenAlex metadata (this session); abstract and section 1 of the author PDF (Codex, 27 Nov)",
+   "needs_full_text": [
+    "the exact calendar model (break periods per resource vs per activity)",
+    "which activities are interruptible"
+   ]
+  },
+  {
+   "openalex": "W2574295746",
+   "doi": "10.1007/s10601-016-9266-6",
+   "work": "Kreter, Schutt, Stuckey. Using constraint programming for solving RCPSP/max-cal. Constraints (2017)",
+   "reported_years": {
+    "openalex": 2017
+   },
+   "atoms_studied": [
+    "precedence",
+    "renewable_capacity",
+    "resource_calendar",
+    "min_time_lags",
+    "max_time_lags"
+   ],
+   "relation": "journal version of the CP models (RCPSP/max-cal)",
+   "checked_by": "title and OpenAlex metadata only (this session)",
+   "needs_full_text": [
+    "everything beyond the problem name in the title"
+   ]
+  }
+ ],
+ "scope_differences": [
+  "Our tasks are non-preemptive; the Kreter models allow some activities to be interrupted at calendar breaks.",
+  "Our resource calendar lowers one renewable resource's capacity in given intervals; theirs defines availability per resource and per activity (to confirm from full text).",
+  "This family uses minimum lags only; the papers also use maximum lags. `max_time_lags` exists as a generator mechanism but is not in the E01 atom catalogue, so the trace covers a strict subset of the studied relation."
+ ],
+ "availability_control": {
+  "positive": {
+   "extension_atoms": [
+    "min_time_lags",
+    "resource_calendar"
+   ],
+   "covered": true,
+   "covering_works": [
+    "W2178475976",
+    "W1440160528",
+    "W2574295746"
+   ]
+  },
+  "negative_mismatched_pair": {
+   "extension_atoms": [
+    "deadlines",
+    "release_dates"
+   ],
+   "covered": false,
+   "covering_works": []
+  },
+  "pass": true
+ },
+ "status": "evidence bound to the certified scenario; atom mapping awaits human review",
+ "limits": [
+  "atoms_studied was entered by hand from titles and abstracts, so the negative control tests the binding logic, not the literature; a corpus-side negative control is Cross Engine's query",
+  "availability before the cutoff is established from metadata (dates, titles) only"
+ ],
+ "binding": {
+  "scenario_id": "scn_1617ca3348119a79",
+  "certificate": {
+   "status": "optimal",
+   "makespan": 56
+  },
+  "evidence": [
+   "W1440160528",
+   "W2178475976",
+   "W2574295746"
+  ]
+ }
+}
