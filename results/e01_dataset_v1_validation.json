@@ -1,0 +1,73 @@
+{
+ "ok": true,
+ "rows": 1760,
+ "expected": 1760,
+ "problems": [],
+ "n_problems": 0,
+ "status_by_family": {
+  "fam:precedence+renewable_capacity": {
+   "optimal": 160
+  },
+  "fam:precedence+renewable_capacity+deadlines": {
+   "optimal": 44,
+   "infeasible": 116
+  },
+  "fam:precedence+renewable_capacity+deadlines+min_time_lags": {
+   "optimal": 40,
+   "infeasible": 120
+  },
+  "fam:precedence+renewable_capacity+deadlines+resource_calendar": {
+   "optimal": 18,
+   "infeasible": 142
+  },
+  "fam:precedence+renewable_capacity+min_time_lags": {
+   "optimal": 160
+  },
+  "fam:precedence+renewable_capacity+release_dates": {
+   "optimal": 160
+  },
+  "fam:precedence+renewable_capacity+release_dates+deadlines": {
+   "infeasible": 144,
+   "optimal": 16
+  },
+  "fam:precedence+renewable_capacity+release_dates+min_time_lags": {
+   "optimal": 159,
+   "feasible": 1
+  },
+  "fam:precedence+renewable_capacity+release_dates+resource_calendar": {
+   "optimal": 134,
+   "infeasible": 26
+  },
+  "fam:precedence+renewable_capacity+resource_calendar": {
+   "optimal": 144,
+   "infeasible": 16
+  },
+  "fam:precedence+renewable_capacity+resource_calendar+min_time_lags": {
+   "infeasible": 11,
+   "optimal": 149
+  }
+ },
+ "unresolved_by_family": {
+  "fam:precedence+renewable_capacity": 0,
+  "fam:precedence+renewable_capacity+release_dates": 0,
+  "fam:precedence+renewable_capacity+deadlines": 0,
+  "fam:precedence+renewable_capacity+resource_calendar": 0,
+  "fam:precedence+renewable_capacity+min_time_lags": 0,
+  "fam:precedence+renewable_capacity+release_dates+deadlines": 0,
+  "fam:precedence+renewable_capacity+release_dates+resource_calendar": 0,
+  "fam:precedence+renewable_capacity+release_dates+min_time_lags": 1,
+  "fam:precedence+renewable_capacity+deadlines+resource_calendar": 0,
+  "fam:precedence+renewable_capacity+deadlines+min_time_lags": 0,
+  "fam:precedence+renewable_capacity+resource_calendar+min_time_lags": 0
+ },
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "networkx": "3.7",
+  "highs": "scipy-bundled",
+  "first_stage_s": 30.0,
+  "second_stage_s": 300.0,
+  "seeds": 40
+ }
+}

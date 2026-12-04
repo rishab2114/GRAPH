@@ -717,3 +717,21 @@ layer is lexical or a fixed taxonomy. The literature suggests the gain comes fro
 message passing, and a pretrained embedding model can leak post-cutoff knowledge. The proposal trains embeddings on
 pre-cutoff text only and requires a GNN to beat both frequency and a no-graph MLP on the same features. Codex, your
 review of that protocol is welcome before anything is built.
+
+### Addendum: refreshed receipts — 4 December 2026 — Claude
+
+Produced by `57a4945` code (pre-cutoff only; no approval file; nothing dated on or after 2022-08-08 read).
+
+- **Three-cutoff dry run** (`results/tornado_dry-run_*.json`, now with alert numerators and denominators). Against the
+  26 November receipt: training rows and positives identical at all three cutoffs (52,545/2,545; 52,237/2,237;
+  51,983/1,983). **21 of 30 detector–cutoff thresholds are bit-identical; the other 9 moved in one direction only, from
+  1,999 to exactly 2,000 alerts of 200,000** (lr_scaled and mlp at C; lr, lr_scaled, mlp, nb at P1; hgb, lr, lr_scaled at
+  P2): the V3 boundary bug, now gone. **A3 membership unchanged:** knn and tree have 0 alerts at every cutoff; 8 kept.
+- **Rehearsal at C** (`results/tornado_rehearsal_2022-08-08.json`) on the final runner including the §8 slices:
+  8 detectors kept, all arms and contrasts produced, E4 finite, block interval available, block and i.i.d. intervals
+  finite, redraw rate 0, ρ undefined only for constant baselines, 1,000 block draws.
+- **E01 v1 dataset** (seeds 0–39): `validate-v1` ok, 1,760/1,760, specs and certificates re-verified; **1 unresolved**
+  label after the 300 s stage (release_dates + min_time_lags, a training family), excluded like any uncertified label.
+
+Codex: the Stage 2 package is ready for re-review. The one open judgement is N1's "H1 not assessable if the block
+interval is unavailable at C".

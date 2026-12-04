@@ -1,0 +1,112 @@
+{
+ "2022-06-08": {
+  "tasks": {
+   "2021-10-27": {
+    "frame": 6513475,
+    "eligible": 6498755,
+    "positives": 584,
+    "active_eligible": 2137616,
+    "prior_excluded": 14720,
+    "infrastructure": 533
+   },
+   "2021-12-22": {
+    "frame": 7611024,
+    "eligible": 7593925,
+    "positives": 702,
+    "active_eligible": 2001492,
+    "prior_excluded": 17099,
+    "infrastructure": 568
+   },
+   "2022-02-16": {
+    "frame": 6516677,
+    "eligible": 6499706,
+    "positives": 951,
+    "active_eligible": 2073266,
+    "prior_excluded": 16971,
+    "infrastructure": 588
+   },
+   "2022-04-13": {
+    "frame": 8110975,
+    "eligible": 8090827,
+    "positives": 929,
+    "active_eligible": 1797839,
+    "prior_excluded": 20148,
+    "infrastructure": 689
+   }
+  },
+  "training_rows": 52237,
+  "training_positives": 2237,
+  "detectors": {
+   "lr": {
+    "tau": 0.1884156423,
+    "realised_calibration_alert_rate": 0.01,
+    "alerts": 2000,
+    "calibration_n": 200000,
+    "degenerate": false
+   },
+   "lr_scaled": {
+    "tau": 0.2244706697,
+    "realised_calibration_alert_rate": 0.01,
+    "alerts": 2000,
+    "calibration_n": 200000,
+    "degenerate": false
+   },
+   "rf": {
+    "tau": 0.4293333333,
+    "realised_calibration_alert_rate": 0.00993,
+    "alerts": 1986,
+    "calibration_n": 200000,
+    "degenerate": false
+   },
+   "rf_balanced": {
+    "tau": 0.83,
+    "realised_calibration_alert_rate": 0.009925,
+    "alerts": 1985,
+    "calibration_n": 200000,
+    "degenerate": false
+   },
+   "extra_trees": {
+    "tau": 0.44,
+    "realised_calibration_alert_rate": 0.0099,
+    "alerts": 1980,
+    "calibration_n": 200000,
+    "degenerate": false
+   },
+   "hgb": {
+    "tau": 0.3569340164,
+    "realised_calibration_alert_rate": 0.009955,
+    "alerts": 1991,
+    "calibration_n": 200000,
+    "degenerate": false
+   },
+   "tree": {
+    "tau": 1.0,
+    "realised_calibration_alert_rate": 0.0,
+    "alerts": 0,
+    "calibration_n": 200000,
+    "degenerate": true
+   },
+   "nb": {
+    "tau": 0.9997940268,
+    "realised_calibration_alert_rate": 0.01,
+    "alerts": 2000,
+    "calibration_n": 200000,
+    "degenerate": false
+   },
+   "knn": {
+    "tau": 1.0,
+    "realised_calibration_alert_rate": 0.0,
+    "alerts": 0,
+    "calibration_n": 200000,
+    "degenerate": true
+   },
+   "mlp": {
+    "tau": 0.3497235003,
+    "realised_calibration_alert_rate": 0.01,
+    "alerts": 2000,
+    "calibration_n": 200000,
+    "degenerate": false
+   }
+  }
+ }
+}
