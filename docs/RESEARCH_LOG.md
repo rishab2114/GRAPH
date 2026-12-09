@@ -1104,3 +1104,26 @@ Park et al. 2025: semantic node features gave the gain, and a no-graph MLP was s
 semantic concepts, not message passing. Pretrained embeddings can leak post-cutoff knowledge. Proposal
 `docs/proposals/e05-concept-layer-and-gnn.md` trains embeddings on pre-cutoff text only and makes the GNN beat both
 frequency and a no-graph MLP. Not started: awaiting the owner's go-ahead.
+
+## 9 December 2026
+
+**Gemini dropped** at the owner's instruction. No key was stored and no SDK was installed.
+
+**E01 learner v1** (protocol `69f241b` committed before any code; code committed before the run). This learner imitates
+the dispatch decision at each step of the serial scheme, with 2 DAgger rounds, on the v1 dataset (152 held-out
+feasible instances).
+- *Primary:* v1 minus latest finish is **+0.039 [−0.039, +0.118]**, so no evidence of a difference.
+- *Secondary:* v1 minus refitted v0 is +0.112 [+0.059, +0.164].
+- *Oracle-order ceiling:* 152/152.
+- *Reasoning:* the v0 diagnosis (wrong target) is confirmed, because the same data with a step-wise target gains 0.11.
+  But a linear step scorer only matches hand-written rules; it does not beat them.
+- *Own error found:* two pre-registered dynamic features ("minus the ready-set minimum") cancel in the pairwise loss
+  (identical fitted weights). They are reported in `docs/results/e01-learner-v1.md` and left in place, not silently
+  removed.
+- *Next:* a non-linear scorer, state-relative features, and rotated held-out families, each with its own
+  pre-registration.
+
+**E05 started** (the owner said to move forward with the posted research). The first step is re-fetching the v2
+corpus with abstracts. One design point was found before any fetch: every corpus text is dated on or before
+2016-12-31, but the v2 forecasting splits use earlier graph years. So the embeddings for each split must be trained
+only on abstracts up to *that split's* graph year, not up to 2016. Otherwise the embedding sees the test window.
