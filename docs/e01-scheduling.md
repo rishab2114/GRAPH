@@ -181,3 +181,47 @@ held-out family (seed 0). Learned minus random is secondary.
 not lower than the baseline's. If the interval includes 0, the result is "no evidence of a difference" whatever the
 point estimate. With two held-out families, 160 instances and one seed, any result is a feasibility signal, not a
 general claim.
+
+## Learner v1: protocol fixed before any code or result (9 December 2026)
+
+The v0 result stands and is not re-run. v1 is a new experiment on the new dataset, with a learner whose target is what
+the greedy scheme actually consumes. This section is committed before `gffs.sched.learn_v1` exists.
+
+- **Data:** `data/sched/dataset_v1.jsonl` (1,760 rows, `results/e01_dataset_v1_validation.json` ok). The script refuses
+  to run unless that report is ok and the row count is 1,760. The one uncertified row (`feasible`, release_dates +
+  min_time_lags) is excluded everywhere.
+- **Split:** the same rule as v0, so the same two held-out families (deadlines + resource_calendar, release_dates +
+  resource_calendar). Held out: 152 certified-feasible and 168 certified-infeasible instances. Train: 1,032
+  certified-feasible.
+- **Learner v1: step-wise imitation of dispatch decisions.** Inside the serial schedule-generation scheme, the state is
+  the partial schedule and the candidates are the ready tasks. The expert label is the ready task with the earliest start
+  in the certified optimal schedule (ties by task id). The features are the 11 static task features of v0, plus 4 dynamic
+  ones computed at the step:
+  - the precedence-earliest start;
+  - the resource-feasible start;
+  - each of those two minus its minimum over the ready set.
+
+  The model is a linear scorer fitted by pairwise logistic loss (expert minus each other candidate) on standardised
+  features, with C = 1 and no intercept. Training is:
+  - behaviour cloning on expert roll-ins;
+  - then **2 DAgger rounds**: roll in with the current policy, relabel every visited state with the expert rule,
+    aggregate, refit.
+
+  The final policy is the one after round 2. Nothing is tuned, and the held-out families are not touched before the
+  final fit.
+- **Caveat:** on states the expert never visits, "earliest optimal start among the ready tasks" is a heuristic oracle,
+  not an optimal continuation.
+- **Baselines:**
+  - the deadline rule, latest finish and most successors; the best is chosen by optimal share on the v1 **training**
+    families;
+  - random (seed 0);
+  - learned v0 refitted on the v1 training families (secondary).
+- **Diagnostic, not a comparison: the oracle-order ceiling.** This is the serial scheme with priority equal to the
+  certified optimal start, on the held-out families. It bounds what this learner design could reach through the greedy
+  scheme.
+- **Denominators:** identical to "Learner v0 denominators" above (every schedule independently verified; coverage and
+  optimal share over all certified-feasible; gap on the common subset; infeasible counts are a sanity check only).
+- **Primary comparison:** learned v1 minus the best fixed rule on optimal share, paired, 95% bootstrap with 2,000 draws
+  within family (seed 0). Secondary comparisons: v1 minus refitted v0, and v1 minus random.
+- **Reading:** the same as v0. "Learning beats fixed rules" only if the primary interval excludes 0 **and** v1 coverage
+  is not lower than the baseline's. With two held-out families and one fit, any result is a feasibility signal.
