@@ -1,0 +1,893 @@
+{
+ "works": 105525,
+ "unique_ids": 105525,
+ "duplicate_ids": 0,
+ "with_abstract": 78391,
+ "dated_after_cutoff_or_undated": 0,
+ "by_year": {
+  "1553": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1561": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1565": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1590": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1612": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1615": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1618": {
+   "works": 3,
+   "with_abstract": 2
+  },
+  "1625": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1633": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1634": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1651": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1652": {
+   "works": 2,
+   "with_abstract": 1
+  },
+  "1653": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1662": {
+   "works": 2,
+   "with_abstract": 0
+  },
+  "1671": {
+   "works": 2,
+   "with_abstract": 0
+  },
+  "1677": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1700": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1713": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1749": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1761": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1764": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1770": {
+   "works": 2,
+   "with_abstract": 2
+  },
+  "1781": {
+   "works": 2,
+   "with_abstract": 0
+  },
+  "1785": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1788": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1792": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1795": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1796": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1800": {
+   "works": 2,
+   "with_abstract": 0
+  },
+  "1802": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1805": {
+   "works": 2,
+   "with_abstract": 1
+  },
+  "1808": {
+   "works": 2,
+   "with_abstract": 1
+  },
+  "1809": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1811": {
+   "works": 3,
+   "with_abstract": 0
+  },
+  "1812": {
+   "works": 1,
+   "with_abstract": 0
+  },
+  "1818": {
+   "works": 2,
+   "with_abstract": 2
+  },
+  "1819": {
+   "works": 2,
+   "with_abstract": 0
+  },
+  "1821": {
+   "works": 2,
+   "with_abstract": 1
+  },
+  "1823": {
+   "works": 2,
+   "with_abstract": 0
+  },
+  "1824": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1825": {
+   "works": 3,
+   "with_abstract": 2
+  },
+  "1828": {
+   "works": 2,
+   "with_abstract": 1
+  },
+  "1831": {
+   "works": 3,
+   "with_abstract": 2
+  },
+  "1834": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1836": {
+   "works": 8,
+   "with_abstract": 1
+  },
+  "1838": {
+   "works": 4,
+   "with_abstract": 2
+  },
+  "1839": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1840": {
+   "works": 5,
+   "with_abstract": 3
+  },
+  "1843": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1844": {
+   "works": 2,
+   "with_abstract": 0
+  },
+  "1845": {
+   "works": 6,
+   "with_abstract": 2
+  },
+  "1846": {
+   "works": 3,
+   "with_abstract": 0
+  },
+  "1847": {
+   "works": 1,
+   "with_abstract": 1
+  },
+  "1848": {
+   "works": 2,
+   "with_abstract": 0
+  },
+  "1849": {
+   "works": 4,
+   "with_abstract": 2
+  },
+  "1851": {
+   "works": 6,
+   "with_abstract": 5
+  },
+  "1852": {
+   "works": 4,
+   "with_abstract": 1
+  },
+  "1853": {
+   "works": 9,
+   "with_abstract": 4
+  },
+  "1854": {
+   "works": 6,
+   "with_abstract": 4
+  },
+  "1855": {
+   "works": 7,
+   "with_abstract": 5
+  },
+  "1856": {
+   "works": 3,
+   "with_abstract": 2
+  },
+  "1857": {
+   "works": 5,
+   "with_abstract": 2
+  },
+  "1858": {
+   "works": 4,
+   "with_abstract": 0
+  },
+  "1859": {
+   "works": 9,
+   "with_abstract": 3
+  },
+  "1860": {
+   "works": 3,
+   "with_abstract": 1
+  },
+  "1861": {
+   "works": 4,
+   "with_abstract": 2
+  },
+  "1862": {
+   "works": 4,
+   "with_abstract": 2
+  },
+  "1863": {
+   "works": 5,
+   "with_abstract": 3
+  },
+  "1864": {
+   "works": 3,
+   "with_abstract": 2
+  },
+  "1865": {
+   "works": 2,
+   "with_abstract": 1
+  },
+  "1866": {
+   "works": 4,
+   "with_abstract": 1
+  },
+  "1867": {
+   "works": 6,
+   "with_abstract": 2
+  },
+  "1868": {
+   "works": 6,
+   "with_abstract": 5
+  },
+  "1869": {
+   "works": 3,
+   "with_abstract": 1
+  },
+  "1870": {
+   "works": 2,
+   "with_abstract": 1
+  },
+  "1871": {
+   "works": 5,
+   "with_abstract": 4
+  },
+  "1872": {
+   "works": 11,
+   "with_abstract": 4
+  },
+  "1873": {
+   "works": 8,
+   "with_abstract": 6
+  },
+  "1874": {
+   "works": 8,
+   "with_abstract": 3
+  },
+  "1875": {
+   "works": 5,
+   "with_abstract": 3
+  },
+  "1876": {
+   "works": 5,
+   "with_abstract": 2
+  },
+  "1877": {
+   "works": 7,
+   "with_abstract": 3
+  },
+  "1878": {
+   "works": 4,
+   "with_abstract": 4
+  },
+  "1879": {
+   "works": 4,
+   "with_abstract": 1
+  },
+  "1880": {
+   "works": 11,
+   "with_abstract": 7
+  },
+  "1881": {
+   "works": 6,
+   "with_abstract": 3
+  },
+  "1882": {
+   "works": 6,
+   "with_abstract": 3
+  },
+  "1883": {
+   "works": 6,
+   "with_abstract": 3
+  },
+  "1884": {
+   "works": 13,
+   "with_abstract": 9
+  },
+  "1885": {
+   "works": 4,
+   "with_abstract": 3
+  },
+  "1886": {
+   "works": 5,
+   "with_abstract": 5
+  },
+  "1887": {
+   "works": 13,
+   "with_abstract": 7
+  },
+  "1888": {
+   "works": 11,
+   "with_abstract": 8
+  },
+  "1889": {
+   "works": 14,
+   "with_abstract": 8
+  },
+  "1890": {
+   "works": 11,
+   "with_abstract": 6
+  },
+  "1891": {
+   "works": 6,
+   "with_abstract": 4
+  },
+  "1892": {
+   "works": 12,
+   "with_abstract": 8
+  },
+  "1893": {
+   "works": 7,
+   "with_abstract": 1
+  },
+  "1894": {
+   "works": 16,
+   "with_abstract": 7
+  },
+  "1895": {
+   "works": 13,
+   "with_abstract": 3
+  },
+  "1896": {
+   "works": 15,
+   "with_abstract": 9
+  },
+  "1897": {
+   "works": 16,
+   "with_abstract": 9
+  },
+  "1898": {
+   "works": 15,
+   "with_abstract": 9
+  },
+  "1899": {
+   "works": 17,
+   "with_abstract": 4
+  },
+  "1900": {
+   "works": 18,
+   "with_abstract": 5
+  },
+  "1901": {
+   "works": 19,
+   "with_abstract": 9
+  },
+  "1902": {
+   "works": 32,
+   "with_abstract": 10
+  },
+  "1903": {
+   "works": 37,
+   "with_abstract": 17
+  },
+  "1904": {
+   "works": 21,
+   "with_abstract": 11
+  },
+  "1905": {
+   "works": 33,
+   "with_abstract": 16
+  },
+  "1906": {
+   "works": 55,
+   "with_abstract": 26
+  },
+  "1907": {
+   "works": 47,
+   "with_abstract": 18
+  },
+  "1908": {
+   "works": 42,
+   "with_abstract": 19
+  },
+  "1909": {
+   "works": 39,
+   "with_abstract": 16
+  },
+  "1910": {
+   "works": 44,
+   "with_abstract": 12
+  },
+  "1911": {
+   "works": 50,
+   "with_abstract": 23
+  },
+  "1912": {
+   "works": 41,
+   "with_abstract": 26
+  },
+  "1913": {
+   "works": 56,
+   "with_abstract": 25
+  },
+  "1914": {
+   "works": 66,
+   "with_abstract": 34
+  },
+  "1915": {
+   "works": 59,
+   "with_abstract": 30
+  },
+  "1916": {
+   "works": 52,
+   "with_abstract": 28
+  },
+  "1917": {
+   "works": 39,
+   "with_abstract": 24
+  },
+  "1918": {
+   "works": 51,
+   "with_abstract": 20
+  },
+  "1919": {
+   "works": 48,
+   "with_abstract": 25
+  },
+  "1920": {
+   "works": 83,
+   "with_abstract": 39
+  },
+  "1921": {
+   "works": 55,
+   "with_abstract": 25
+  },
+  "1922": {
+   "works": 52,
+   "with_abstract": 15
+  },
+  "1923": {
+   "works": 44,
+   "with_abstract": 12
+  },
+  "1924": {
+   "works": 32,
+   "with_abstract": 8
+  },
+  "1925": {
+   "works": 40,
+   "with_abstract": 15
+  },
+  "1926": {
+   "works": 48,
+   "with_abstract": 13
+  },
+  "1927": {
+   "works": 38,
+   "with_abstract": 16
+  },
+  "1928": {
+   "works": 39,
+   "with_abstract": 15
+  },
+  "1929": {
+   "works": 52,
+   "with_abstract": 11
+  },
+  "1930": {
+   "works": 52,
+   "with_abstract": 25
+  },
+  "1931": {
+   "works": 58,
+   "with_abstract": 30
+  },
+  "1932": {
+   "works": 57,
+   "with_abstract": 31
+  },
+  "1933": {
+   "works": 53,
+   "with_abstract": 25
+  },
+  "1934": {
+   "works": 48,
+   "with_abstract": 24
+  },
+  "1935": {
+   "works": 41,
+   "with_abstract": 20
+  },
+  "1936": {
+   "works": 31,
+   "with_abstract": 18
+  },
+  "1937": {
+   "works": 47,
+   "with_abstract": 25
+  },
+  "1938": {
+   "works": 21,
+   "with_abstract": 12
+  },
+  "1939": {
+   "works": 34,
+   "with_abstract": 19
+  },
+  "1940": {
+   "works": 22,
+   "with_abstract": 11
+  },
+  "1941": {
+   "works": 33,
+   "with_abstract": 19
+  },
+  "1942": {
+   "works": 24,
+   "with_abstract": 12
+  },
+  "1943": {
+   "works": 17,
+   "with_abstract": 11
+  },
+  "1944": {
+   "works": 15,
+   "with_abstract": 12
+  },
+  "1945": {
+   "works": 28,
+   "with_abstract": 13
+  },
+  "1946": {
+   "works": 23,
+   "with_abstract": 14
+  },
+  "1947": {
+   "works": 20,
+   "with_abstract": 11
+  },
+  "1948": {
+   "works": 35,
+   "with_abstract": 22
+  },
+  "1949": {
+   "works": 37,
+   "with_abstract": 21
+  },
+  "1950": {
+   "works": 41,
+   "with_abstract": 21
+  },
+  "1951": {
+   "works": 36,
+   "with_abstract": 25
+  },
+  "1952": {
+   "works": 53,
+   "with_abstract": 23
+  },
+  "1953": {
+   "works": 41,
+   "with_abstract": 22
+  },
+  "1954": {
+   "works": 47,
+   "with_abstract": 30
+  },
+  "1955": {
+   "works": 33,
+   "with_abstract": 16
+  },
+  "1956": {
+   "works": 55,
+   "with_abstract": 37
+  },
+  "1957": {
+   "works": 43,
+   "with_abstract": 26
+  },
+  "1958": {
+   "works": 29,
+   "with_abstract": 20
+  },
+  "1959": {
+   "works": 18,
+   "with_abstract": 13
+  },
+  "1960": {
+   "works": 35,
+   "with_abstract": 24
+  },
+  "1961": {
+   "works": 42,
+   "with_abstract": 29
+  },
+  "1962": {
+   "works": 29,
+   "with_abstract": 17
+  },
+  "1963": {
+   "works": 50,
+   "with_abstract": 29
+  },
+  "1964": {
+   "works": 56,
+   "with_abstract": 32
+  },
+  "1965": {
+   "works": 42,
+   "with_abstract": 26
+  },
+  "1966": {
+   "works": 48,
+   "with_abstract": 30
+  },
+  "1967": {
+   "works": 53,
+   "with_abstract": 41
+  },
+  "1968": {
+   "works": 67,
+   "with_abstract": 35
+  },
+  "1969": {
+   "works": 75,
+   "with_abstract": 55
+  },
+  "1970": {
+   "works": 85,
+   "with_abstract": 55
+  },
+  "1971": {
+   "works": 96,
+   "with_abstract": 58
+  },
+  "1972": {
+   "works": 119,
+   "with_abstract": 77
+  },
+  "1973": {
+   "works": 126,
+   "with_abstract": 80
+  },
+  "1974": {
+   "works": 107,
+   "with_abstract": 79
+  },
+  "1975": {
+   "works": 143,
+   "with_abstract": 95
+  },
+  "1976": {
+   "works": 160,
+   "with_abstract": 104
+  },
+  "1977": {
+   "works": 189,
+   "with_abstract": 117
+  },
+  "1978": {
+   "works": 205,
+   "with_abstract": 116
+  },
+  "1979": {
+   "works": 207,
+   "with_abstract": 111
+  },
+  "1980": {
+   "works": 242,
+   "with_abstract": 151
+  },
+  "1981": {
+   "works": 248,
+   "with_abstract": 142
+  },
+  "1982": {
+   "works": 255,
+   "with_abstract": 149
+  },
+  "1983": {
+   "works": 316,
+   "with_abstract": 195
+  },
+  "1984": {
+   "works": 268,
+   "with_abstract": 168
+  },
+  "1985": {
+   "works": 314,
+   "with_abstract": 187
+  },
+  "1986": {
+   "works": 356,
+   "with_abstract": 207
+  },
+  "1987": {
+   "works": 411,
+   "with_abstract": 227
+  },
+  "1988": {
+   "works": 460,
+   "with_abstract": 282
+  },
+  "1989": {
+   "works": 513,
+   "with_abstract": 309
+  },
+  "1990": {
+   "works": 582,
+   "with_abstract": 368
+  },
+  "1991": {
+   "works": 649,
+   "with_abstract": 409
+  },
+  "1992": {
+   "works": 718,
+   "with_abstract": 466
+  },
+  "1993": {
+   "works": 763,
+   "with_abstract": 467
+  },
+  "1994": {
+   "works": 899,
+   "with_abstract": 607
+  },
+  "1995": {
+   "works": 984,
+   "with_abstract": 664
+  },
+  "1996": {
+   "works": 1092,
+   "with_abstract": 745
+  },
+  "1997": {
+   "works": 1338,
+   "with_abstract": 893
+  },
+  "1998": {
+   "works": 1420,
+   "with_abstract": 951
+  },
+  "1999": {
+   "works": 1513,
+   "with_abstract": 1036
+  },
+  "2000": {
+   "works": 1685,
+   "with_abstract": 1163
+  },
+  "2001": {
+   "works": 1950,
+   "with_abstract": 1412
+  },
+  "2002": {
+   "works": 2227,
+   "with_abstract": 1614
+  },
+  "2003": {
+   "works": 2513,
+   "with_abstract": 1893
+  },
+  "2004": {
+   "works": 2848,
+   "with_abstract": 2143
+  },
+  "2005": {
+   "works": 3208,
+   "with_abstract": 2442
+  },
+  "2006": {
+   "works": 3702,
+   "with_abstract": 2744
+  },
+  "2007": {
+   "works": 4028,
+   "with_abstract": 2980
+  },
+  "2008": {
+   "works": 4265,
+   "with_abstract": 3244
+  },
+  "2009": {
+   "works": 4789,
+   "with_abstract": 3730
+  },
+  "2010": {
+   "works": 5588,
+   "with_abstract": 4337
+  },
+  "2011": {
+   "works": 6144,
+   "with_abstract": 4770
+  },
+  "2012": {
+   "works": 7552,
+   "with_abstract": 5971
+  },
+  "2013": {
+   "works": 7810,
+   "with_abstract": 6063
+  },
+  "2014": {
+   "works": 8978,
+   "with_abstract": 6950
+  },
+  "2015": {
+   "works": 9508,
+   "with_abstract": 7411
+  },
+  "2016": {
+   "works": 10560,
+   "with_abstract": 8290
+  }
+ }
+}

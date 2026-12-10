@@ -1127,3 +1127,19 @@ feasible instances).
 corpus with abstracts. One design point was found before any fetch: every corpus text is dated on or before
 2016-12-31, but the v2 forecasting splits use earlier graph years. So the embeddings for each split must be trained
 only on abstracts up to *that split's* graph year, not up to 2016. Otherwise the embedding sees the test window.
+
+## 10 December 2026
+
+**E05 step 1 done: text corpus.** 105,525 works, 74% with abstracts, none after the cutoff.
+- *Drift found:* the same OpenAlex query from November and December shares only 101,988 works, with about 3,540
+  unique to each pull and 416 re-dated.
+- *Decision:* every E05 comparison is restricted to the shared works with frozen v2 years. *Why:* otherwise a
+  "semantic beats lexical" result could be corpus drift.
+- *Side lesson:* any study that re-queries OpenAlex should store its exact work list. Ours does (cached pages), and
+  this is why.
+
+**Q1 protocol drafted** (`docs/e05-concept-layer.md`): lexical against word2vec assignment on the 14 frozen concepts.
+- *Volume-matched:* the embedding method takes the same number of works per concept as the lexical matcher. *Why:* so
+  precision is compared at equal volume, and a stricter method cannot win by tagging less.
+- *Grading:* blinded and stratified, by a human grader. This needs the owner's choice of grader and load (at most 252
+  items).

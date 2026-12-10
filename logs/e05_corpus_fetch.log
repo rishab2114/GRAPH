@@ -1,0 +1,12 @@
+pages 50
+pages 100
+pages 150
+pages 200
+pages 250
+pages 300
+pages 350
+pages 400
+pages 450
+pages 500
+{"filter": "title_and_abstract.search:(\"money laundering\" OR \"anti-money laundering\" OR \"terrorist financing\" OR \"financial crime\" OR \"fraud\" OR \"illicit\" OR \"bitcoin\" OR \"cryptocurrency\" OR \"crypto-currency\" OR \"virtual currency\" OR \"digital currency\" OR \"suspicious transaction\" OR \"suspicious activity\"),to_publication_date:2016-12-31", "select": "id,publication_year,title,abstract_inverted_index", "next_cursor": null, "pages": 528, "done": true, "reported_count": 105525}
+exit 0
